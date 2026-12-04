@@ -1,7 +1,7 @@
 # Homepage dashboard: one page with every service and a health dot for each.
 services:
   panel:
-    image: ghcr.io/gethomepage/homepage:v1.4.6
+    image: ghcr.io/gethomepage/homepage:v2.9.1
     network_mode: host  # health checks can reach services that only listen on 127.0.0.1
     environment:
       HOSTNAME: 0.0.0.0
