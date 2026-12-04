@@ -3,6 +3,7 @@ services:
   deals-watch:
     image: ghcr.io/alva-p/deals-watch:main
     ports:
+      - 127.0.0.1:8090:8090  # Homepage's status check
       - ${LAN_IP:?}:8090:8090
       - ${TS_IP:?}:8090:8090
     volumes:
