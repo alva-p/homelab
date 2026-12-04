@@ -13,17 +13,21 @@ One machine, Ubuntu 24.04 LTS, 14 GB RAM, a 220 GB system SSD and a 1 TB data di
 
 ```mermaid
 flowchart LR
-  internet((Internet)) --> cf[Cloudflare]
-  cf -. tunnel, outbound only .-> cfd[cloudflared]
-  subgraph host [home server]
-    cfd --> pub[public apps<br/>bound to 127.0.0.1]
-    priv[private apps<br/>bound to LAN + Tailscale IPs]
+  internet((Internet)) --> cf[Cloudflare edge]
+  cf == "tunnel, dialed from inside<br/>only listed hostnames" ==> cfd
+  wifi((Home Wi-Fi)) --> priv
+  ts((Tailscale devices)) --> priv
+  subgraph host [Home server]
+    cfd[cloudflared] --> pub[Public apps<br/>bound to 127.0.0.1]
+    priv[Private apps<br/>bound to LAN + Tailscale IPs]
     timers[systemd timers<br/>backup · pull-deploy]
   end
-  wifi((home Wi-Fi)) --> priv
-  ts((Tailscale devices)) --> priv
-  gh[GitHub Actions] -. ci · trivy · dependabot .-> repo[(this repo)]
-  timers -. git fetch .-> apprepo[(app repos)]
+  subgraph github [GitHub]
+    repo[(this repo)] --> actions[Actions<br/>ci · daily trivy · dependabot]
+    apprepo[(app repos)]
+  end
+  timers -. "git fetch every 5 min<br/>rollback if unhealthy" .-> apprepo
+  actions -. findings .-> discord([Discord])
 ```
 
 ## Rules the box follows
