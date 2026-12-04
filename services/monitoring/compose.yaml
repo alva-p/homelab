@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
 
   portainer:
-    image: portainer/portainer-ce:2.37.0-alpine
+    image: portainer/portainer-ce:2.45.4-alpine
     ports:  # HTTPS UI only; plain HTTP (9000) and the edge agent port (8000) stay closed
       - ${LAN_IP}:9443:9443
       - ${TS_IP}:9443:9443
