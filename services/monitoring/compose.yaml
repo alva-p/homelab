@@ -3,7 +3,7 @@
 # reachable from home Wi-Fi and from my devices anywhere, nothing else.
 services:
   netdata:
-    image: netdata/netdata:v2.8.1
+    image: netdata/netdata:v2.13.0
     pid: host
     cap_add: [SYS_PTRACE, SYS_ADMIN]
     security_opt: [apparmor:unconfined]
