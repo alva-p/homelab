@@ -1,6 +1,6 @@
 services:
   jellyfin:
-    image: jellyfin/jellyfin:12.0
+    image: jellyfin/jellyfin:12.4
     ports:
       - ${LAN_IP:?}:8096:8096
       - ${TS_IP:?}:8096:8096
