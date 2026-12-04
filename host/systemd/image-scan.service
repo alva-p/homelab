@@ -1,0 +1,11 @@
+[Unit]
+Description=Trivy scan of every running image
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/homelab/alerts.env
+ExecStart=/usr/local/bin/image-scan
+Nice=10
+IOSchedulingClass=idle

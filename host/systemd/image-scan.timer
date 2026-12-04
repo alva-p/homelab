@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily Trivy scan of running images
+
+[Timer]
+OnCalendar=*-*-* 05:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

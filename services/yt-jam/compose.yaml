@@ -1,0 +1,11 @@
+# Built and scanned by alva-p/yt-jam's CI; deployed by image-deploy@yt-jam.timer.
+services:
+  yt-jam:
+    image: ghcr.io/alva-p/yt-jam:main
+    ports:
+      - 127.0.0.1:8095:8095  # public only through the tunnel
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped

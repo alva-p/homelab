@@ -1,0 +1,12 @@
+# Built and scanned by alva-p/findings-crm's CI; deployed by image-deploy@findings-crm.timer.
+services:
+  findings-crm:
+    image: ghcr.io/alva-p/findings-crm:main
+    ports:
+      - ${LAN_IP:?}:3010:8080
+      - ${TS_IP:?}:3010:8080
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped

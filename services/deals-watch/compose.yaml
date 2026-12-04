@@ -1,0 +1,14 @@
+# Built and scanned by alva-p/deals-watch's CI; deployed by image-deploy@deals-watch.timer.
+services:
+  deals-watch:
+    image: ghcr.io/alva-p/deals-watch:main
+    ports:
+      - ${LAN_IP:?}:8090:8090
+      - ${TS_IP:?}:8090:8090
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped

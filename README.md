@@ -9,26 +9,11 @@ This repo is a **sanitized reference** of the live box: same layout and patterns
 
 ## The box
 
-One machine, Ubuntu 24.04 LTS, 14 GB RAM, a 220 GB system SSD and a 1 TB data disk. About 30 containers ([INVENTORY.md](INVENTORY.md)).
+One machine (Ryzen 5 2400G, 14 GB RAM, 240 GB SSD + 1 TB HDD, Ubuntu 24.04 LTS) running about 30 containers ([INVENTORY.md](INVENTORY.md)).
 
-```mermaid
-flowchart LR
-  internet((Internet)) --> cf[Cloudflare edge]
-  cf == "tunnel, dialed from inside<br/>only listed hostnames" ==> cfd
-  wifi((Home Wi-Fi)) --> priv
-  ts((Tailscale devices)) --> priv
-  subgraph host [Home server]
-    cfd[cloudflared] --> pub[Public apps<br/>bound to 127.0.0.1]
-    priv[Private apps<br/>bound to LAN + Tailscale IPs]
-    timers[systemd timers<br/>backup · pull-deploy]
-  end
-  subgraph github [GitHub]
-    repo[(this repo)] --> actions[Actions<br/>ci · daily trivy · dependabot]
-    apprepo[(app repos)]
-  end
-  timers -. "git fetch every 5 min<br/>rollback if unhealthy" .-> apprepo
-  actions -. findings .-> discord([Discord])
-```
+![Homelab network and services](docs/homelab.svg)
+
+The diagram is generated from [`docs/diagram/homelab.toml`](docs/diagram/homelab.toml): add a service there and run `python3 docs/diagram/render.py`.
 
 ## Rules the box follows
 
@@ -43,13 +28,15 @@ flowchart LR
 
 | Pipeline | Where | When | What it does |
 |---|---|---|---|
-| [`ci`](.github/workflows/ci.yml) | GitHub Actions | every push / PR | gitleaks over the tree, `docker compose config` on every stack with its `.env.example`, shellcheck on host scripts |
+| [`ci`](.github/workflows/ci.yml) | GitHub Actions | every push / PR | calls [alva-p/pipelines](https://github.com/alva-p/pipelines): shellcheck, every compose file parsed with its `.env.example`, gitleaks over the history, CodeQL on the workflows |
 | [`trivy`](.github/workflows/trivy.yml) | GitHub Actions | daily + when a stack changes | scans every image declared in `services/`, writes the report to the run summary, notifies Discord when something fixable shows up |
 | [Dependabot](.github/dependabot.yml) | GitHub | weekly | PRs for new image tags and action versions; each PR goes through `ci` and `trivy` |
+| [`image-deploy@`](host/scripts/image-deploy.sh) | host, systemd timer | every 5 min | pulls `:main` of each app from GHCR (built and Trivy-scanned by its own CI); recreates, waits for healthchecks, **rolls back** to the previous image and alerts Discord if they fail. End-to-end test: [`test-image-deploy.sh`](host/scripts/test-image-deploy.sh) |
+| [`image-scan`](host/scripts/image-scan.sh) | host, systemd timer | daily 05:30 | Trivy over every image a running container uses, including ones built on the host; fixable HIGH/CRITICAL to Discord |
 | [`pull-deploy@`](host/scripts/pull-deploy.sh) | host, systemd timer | every 5 min | `git fetch` on an app repo; on new commits rebuilds, waits for healthchecks and **rolls back** to the previous commit if they fail |
 | [`weekly-backup`](host/scripts/weekly-backup.sh) | host, systemd timer | Sundays 03:00 | rsync snapshots with hardlinks (9 weeks), `pg_dump` for Postgres |
 
-Why deploys are pull-based: a self-hosted runner on a public repo would run code from anyone's pull request on the home server, and push-based deploys need SSH keys or a VPN key in CI. Polling needs neither.
+Why deploys are pull-based (both `image-deploy` and `pull-deploy`): a self-hosted runner on a public repo would run code from anyone's pull request on the home server, and push-based deploys need SSH keys or a VPN key in CI. Polling needs neither.
 
 ## Layout
 
@@ -57,10 +44,11 @@ Why deploys are pull-based: a self-hosted runner on a public repo would run code
 services/<stack>/compose.yaml   one directory per stack, plus .env.example
 services/edge/cloudflared/      tunnel ingress (example)
 host/docker/daemon.json         log limits
-host/scripts/                   pull-deploy, weekly-backup
+host/scripts/                   image-deploy, image-scan, pull-deploy, weekly-backup
 host/systemd/                   their timers
 host/pull-deploy/               one env file per app deployed by pull
 .github/                        ci, trivy, dependabot
+docs/diagram/                   homelab.toml + render.py -> docs/homelab.svg
 ```
 
 ## What differs from the live box

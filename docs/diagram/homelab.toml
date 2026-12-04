@@ -1,0 +1,135 @@
+# Source of docs/homelab.svg. Add a service here and run: python3 docs/diagram/render.py
+# icon: "di:<name>" (dashboard-icons), "si:<slug>#<hex>" (simple-icons), or omitted for a letter badge.
+
+version = "2026-12"
+
+[server]
+name = "homelab"
+lines = ["Gigabyte A320M · Ryzen 5 2400G", "14 GB DDR4 · Ubuntu 24.04 LTS", "240 GB SSD (system) · 1 TB HDD (/data)"]
+stat = "28"
+stat_unit = "containers"
+nic = "enp7s0 · LAN"
+tailscale = "tailscale0"
+
+[router]
+name = "ISP router"
+lines = ["Wi-Fi + Ethernet", "0 ports forwarded"]
+
+[cloudflare]
+name = "Cloudflare"
+lines = ["public hostnames", "photos · api · music · status"]
+
+[tailnet]
+name = "Tailscale"
+lines = ["tailnet", "same IPs at home and away"]
+
+[[zone]]
+id = "public"
+column = 1
+color = "orange"
+title = "Public"
+note = "only via the tunnel · bound to 127.0.0.1"
+items = [
+  { name = "cloudflared", sub = "tunnel, dials out", icon = "di:cloudflare" },
+  { name = "Family Storage", sub = "photos · login + rate limit · :8080" },
+  { name = "ECOToken API", sub = "NestJS + Postgres · pull-deployed · :3300", icon = "si:nestjs#E0234E" },
+  { name = "yt-jam", sub = "music rooms · GHCR image · :8095", icon = "di:youtube-music" },
+  { name = "chain-table API", sub = "on-chain data · :3001", icon = "di:ethereum" },
+  { name = "status page", sub = "nginx + small API · :8081", icon = "di:nginx" },
+]
+
+[[zone]]
+id = "outbound"
+column = 1
+color = "gray"
+title = "Outbound only"
+note = "no listening ports"
+items = [
+  { name = "kojin-bot", sub = "Discord bot", icon = "di:discord" },
+  { name = "kojin-guild-bot", sub = "Discord bot", icon = "di:discord" },
+  { name = "vuelos-bot", sub = "Telegram flight alerts", icon = "di:telegram" },
+  { name = "stock-arb collector", sub = "systemd · daily SQLite backup", icon = "di:python" },
+  { name = "job-watch", sub = "systemd timer · every 6 h", icon = "di:python" },
+]
+
+[[zone]]
+id = "private"
+column = 2
+color = "blue"
+title = "LAN + Tailscale"
+note = "bound to the LAN and Tailscale IPs, never 0.0.0.0"
+items = [
+  { name = "Homepage", sub = "dashboard · :3005", icon = "si:homepage#009BD5" },
+  { name = "Jellyfin", sub = "media · :8096", icon = "di:jellyfin" },
+  { name = "Netdata", sub = "metrics · :19999", icon = "di:netdata" },
+  { name = "Portainer", sub = "containers · :9443", icon = "di:portainer" },
+  { name = "Cockpit", sub = "host admin · :9090", icon = "di:cockpit" },
+  { name = "CasaOS", sub = "app store · :80", icon = "di:casaos" },
+  { name = "findings-crm", sub = "findings tracker · GHCR image · :3010" },
+  { name = "OllamaAudit", sub = "LLM audits · Ollama on the desktop · :3000", icon = "di:ollama" },
+  { name = "Brújula", sub = "personal finance · :8092" },
+  { name = "Gastos", sub = "weekly expenses · :8765", icon = "di:python" },
+  { name = "Portfolio tracker", sub = "investments · :3210" },
+  { name = "deals-watch", sub = "price watcher · GHCR image · :8090", icon = "di:python" },
+  { name = "Vida", sub = "habits · :8088" },
+  { name = "Tablero TV", sub = "TV screensaver feed · :8097", icon = "di:python" },
+  { name = "Syncthing", sub = "password vault sync · :22000", icon = "di:syncthing" },
+  { name = "Samba", sub = "file shares · :445" },
+]
+
+[[zone]]
+id = "tsonly"
+column = 3
+color = "purple"
+title = "Tailscale only"
+note = "not reachable from the LAN"
+items = [
+  { name = "Wazuh", sub = "SIEM · manager + indexer + dashboard", icon = "di:wazuh" },
+  { name = "Camera NVR", sub = "24/7 clips from the A31 · :8099" },
+]
+
+[[zone]]
+id = "host"
+column = 3
+color = "green"
+title = "Host"
+note = "systemd, on the metal"
+items = [
+  { name = "Docker 29", sub = "logs capped 10 MB × 3", icon = "di:docker" },
+  { name = "weekly-backup.timer", sub = "Sun 03:00 · rsync snapshots · 9 weeks", icon = "di:linux" },
+  { name = "image-deploy@.timer", sub = "GHCR :main every 5 min · rollback if unhealthy", icon = "di:linux" },
+  { name = "image-scan.timer", sub = "daily Trivy on every running image", icon = "di:linux" },
+  { name = "pull-deploy@.timer", sub = "git-based deploy · every 5 min", icon = "di:linux" },
+  { name = "unattended-upgrades", sub = "daily security updates", icon = "di:ubuntu-linux" },
+  { name = "wazuh-agent", sub = "ships host events to Wazuh", icon = "di:wazuh" },
+  { name = "Tailscale node", sub = "SSH by key only", icon = "di:tailscale" },
+]
+
+[[devices]]
+name = "ThinkPad E15 Gen 3"
+sub = "Fedora 44 · Ryzen 7 5700U"
+icon = "di:fedora"
+
+[[devices]]
+name = "Desktop PC"
+sub = "Fedora · Ollama on the GPU"
+icon = "di:ollama"
+
+[[devices]]
+name = "Samsung A31"
+sub = "camera · status screen · webcam"
+icon = "di:android"
+
+[github]
+items = [
+  { name = "alva-p/homelab", sub = "compose · host scripts · this diagram", icon = "di:github" },
+  { name = "alva-p/pipelines", sub = "reusable CI: build once · Trivy · GHCR", icon = "si:githubactions#2088FF" },
+  { name = "Actions", sub = "ci on push · trivy daily · dependabot weekly", icon = "si:githubactions#2088FF" },
+  { name = "GHCR", sub = "deals-watch · yt-jam · findings-crm :main", icon = "di:github" },
+  { name = "app repos", sub = "git-based deploys", icon = "di:github" },
+]
+
+[discord]
+items = [
+  { name = "Discord", sub = "trivy findings · deploy rollbacks", icon = "di:discord" },
+]

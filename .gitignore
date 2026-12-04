@@ -1,3 +1,4 @@
 .env
 services/edge/cloudflared/*.json
 services/edge/cloudflared/config.yml
+docs/diagram/.icons/
