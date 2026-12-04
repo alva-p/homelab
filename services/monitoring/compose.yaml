@@ -1,0 +1,40 @@
+# Metrics (Netdata) and container management (Portainer).
+# Private services bind to the LAN IP and the Tailscale IP, never 0.0.0.0:
+# reachable from home Wi-Fi and from my devices anywhere, nothing else.
+services:
+  netdata:
+    image: netdata/netdata:v2.8.1
+    pid: host
+    cap_add: [SYS_PTRACE, SYS_ADMIN]
+    security_opt: [apparmor:unconfined]
+    ports:
+      - ${LAN_IP:?}:19999:19999
+      - ${TS_IP:?}:19999:19999
+    volumes:
+      - netdata-config:/etc/netdata
+      - netdata-lib:/var/lib/netdata
+      - netdata-cache:/var/cache/netdata
+      - /etc/passwd:/host/etc/passwd:ro
+      - /etc/group:/host/etc/group:ro
+      - /etc/os-release:/host/etc/os-release:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 1800m
+    restart: unless-stopped
+
+  portainer:
+    image: portainer/portainer-ce:2.37.0-alpine
+    ports:  # HTTPS UI only; plain HTTP (9000) and the edge agent port (8000) stay closed
+      - ${LAN_IP}:9443:9443
+      - ${TS_IP}:9443:9443
+    volumes:
+      - portainer-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+volumes:
+  netdata-config:
+  netdata-lib:
+  netdata-cache:
+  portainer-data:

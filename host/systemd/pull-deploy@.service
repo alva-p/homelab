@@ -1,0 +1,11 @@
+[Unit]
+Description=Pull-based deploy of %i
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+# deploy is a member of the docker group
+EnvironmentFile=/etc/pull-deploy/%i.env
+ExecStart=/usr/local/bin/pull-deploy

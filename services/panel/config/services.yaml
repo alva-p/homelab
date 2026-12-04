@@ -1,0 +1,31 @@
+# href: what the browser opens (Tailscale IP, works at home and away).
+# siteMonitor: checked from the host itself, so localhost-only services work too.
+- Home:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: http://{{HOMEPAGE_VAR_TS_IP}}:8096
+        siteMonitor: http://127.0.0.1:8096
+    - Photos:
+        icon: mdi-image-multiple
+        href: https://photos.example.com
+        siteMonitor: http://127.0.0.1:8080
+
+- Security:
+    - Wazuh:
+        icon: wazuh.png
+        href: https://{{HOMEPAGE_VAR_TS_IP}}
+        siteMonitor: https://{{HOMEPAGE_VAR_TS_IP}}
+
+- System:
+    - Netdata:
+        icon: netdata.png
+        href: http://{{HOMEPAGE_VAR_TS_IP}}:19999
+        siteMonitor: http://127.0.0.1:19999
+    - Portainer:
+        icon: portainer.png
+        href: https://{{HOMEPAGE_VAR_TS_IP}}:9443
+        siteMonitor: https://127.0.0.1:9443
+    - Cockpit:
+        icon: cockpit.png
+        href: https://{{HOMEPAGE_VAR_TS_IP}}:9090
+        siteMonitor: https://127.0.0.1:9090

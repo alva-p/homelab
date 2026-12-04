@@ -1,0 +1,16 @@
+# Homepage dashboard: one page with every service and a health dot for each.
+services:
+  panel:
+    image: ghcr.io/gethomepage/homepage:v1.4.6
+    network_mode: host  # health checks can reach services that only listen on 127.0.0.1
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3005"
+      HOMEPAGE_ALLOWED_HOSTS: ${LAN_IP:?}:3005,${TS_IP:?}:3005
+      HOMEPAGE_VAR_TS_IP: ${TS_IP}  # used as {{HOMEPAGE_VAR_TS_IP}} in config/services.yaml
+      PUID: "1000"
+      PGID: "1000"
+    volumes:
+      - ./config:/app/config
+      - /data:/mnt/data:ro  # disk usage widget
+    restart: unless-stopped

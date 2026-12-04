@@ -1,0 +1,11 @@
+tunnel: <TUNNEL_ID>
+credentials-file: /etc/cloudflared/<TUNNEL_ID>.json
+
+ingress:
+  - hostname: status.example.com   # read-only status page
+    service: http://localhost:8081
+  - hostname: photos.example.com   # family photos: own login + rate limit
+    service: http://localhost:8080
+  - hostname: api.example.com      # ECOToken backend (bound to 127.0.0.1)
+    service: http://localhost:3300
+  - service: http_status:404       # everything else stays on LAN + Tailscale

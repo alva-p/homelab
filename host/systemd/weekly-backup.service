@@ -1,0 +1,8 @@
+[Unit]
+Description=Weekly backup (rsync snapshots, 9 weeks)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/weekly-backup
+Nice=10
+IOSchedulingClass=idle

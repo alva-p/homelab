@@ -1,0 +1,30 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: gitleaks
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 dir /repo --redact --verbose
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compose files are valid with their .env.example
+        # Also proves .env.example lists every variable a stack requires (${VAR:?}).
+        run: |
+          for f in services/*/compose.yaml; do
+            d=$(dirname "$f"); env=()
+            [ -f "$d/.env.example" ] && env=(--env-file "$d/.env.example")
+            echo "$f"
+            docker compose -f "$f" "${env[@]}" config -q
+          done
+      - name: shellcheck
+        run: shellcheck host/scripts/*.sh

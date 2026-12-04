@@ -1,0 +1,41 @@
+name: trivy
+# Daily scan of every image the homelab runs (the ones declared in services/*/compose.yaml).
+# Runs on GitHub-hosted runners: the image list is in the repo, the host is never touched.
+on:
+  schedule:
+    - cron: "0 9 * * *"  # 06:00 Buenos Aires
+  workflow_dispatch:
+  push:
+    paths: ["services/**"]
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scan images
+        run: |
+          images=$(grep -rhoP '^\s*image:\s*\K\S+' services | sort -u)
+          echo "## Fixable HIGH/CRITICAL vulnerabilities" >> "$GITHUB_STEP_SUMMARY"
+          flagged=""
+          for img in $images; do
+            if ! docker run --rm -v trivy-cache:/root/.cache aquasec/trivy:0.77.0 image \
+                 --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img" > out.txt 2>&1; then
+              flagged="$flagged $img"
+            fi
+            { echo "### $img"; echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "FLAGGED=$flagged" >> "$GITHUB_ENV"
+      # Findings notify instead of failing the run: a red badge should mean the pipeline is broken,
+      # not that an upstream image is waiting for a patch.
+      - name: Notify Discord
+        if: env.FLAGGED != '' && github.event_name == 'schedule'
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          [ -n "$WEBHOOK" ] || { echo "DISCORD_WEBHOOK not set, skipping"; exit 0; }
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          jq -n --arg c "Trivy found fixable HIGH/CRITICAL in:$FLAGGED"$'\n'"$url" '{content: $c}' \
+            | curl -fsS -H 'Content-Type: application/json' -d @- "$WEBHOOK"
