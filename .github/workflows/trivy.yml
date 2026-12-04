@@ -17,17 +17,25 @@ jobs:
       - uses: actions/checkout@v5
       - name: Scan images
         run: |
+          mkdir -p reports
           images=$(grep -rhoP '^\s*image:\s*\K\S+' services | sort -u)
           echo "## Fixable HIGH/CRITICAL vulnerabilities" >> "$GITHUB_STEP_SUMMARY"
           flagged=""
           for img in $images; do
+            out="reports/${img//[\/:]/_}.txt"
             if ! docker run --rm -v trivy-cache:/root/.cache aquasec/trivy:0.77.0 image \
-                 --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img" > out.txt 2>&1; then
+                 --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$img" > "$out" 2>&1; then
               flagged="$flagged $img"
             fi
-            { echo "### $img"; echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            # Only the totals go to the summary (it caps at 1 MB); full tables go to the artifact.
+            { echo "**$img**"; echo '```'; grep -E 'Total: |FATAL' "$out" || echo "clean"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done
           echo "FLAGGED=$flagged" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trivy-reports
+          path: reports/
+          retention-days: 14
       # Findings notify instead of failing the run: a red badge should mean the pipeline is broken,
       # not that an upstream image is waiting for a patch.
       - name: Notify Discord
