@@ -1,6 +1,6 @@
 # Wazuh (SIEM)
 
-Upstream [single-node deployment](https://github.com/wazuh/wazuh-docker/tree/v4.14.10/single-node), version 4.14.10, not vendored here.
+Upstream [single-node deployment](https://github.com/wazuh/wazuh-docker/tree/v4.14.11/single-node), version 4.14.11, not vendored here.
 Local changes on top of upstream:
 
 - The dashboard publishes on the Tailscale IP only (`${TS_IP}:443:5601`). It is the one admin UI that is not on the LAN.
