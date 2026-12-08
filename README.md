@@ -35,7 +35,7 @@ The diagram is generated from [`docs/diagram/homelab.toml`](docs/diagram/homelab
 | [`image-scan`](host/scripts/image-scan.sh) | host, systemd timer | daily 05:30 | Trivy over every image a running container uses, including ones built on the host; fixable HIGH/CRITICAL to Discord |
 | [`pull-deploy@`](host/scripts/pull-deploy.sh) | host, systemd timer | every 5 min | `git fetch` on an app repo; on new commits rebuilds, waits for healthchecks and **rolls back** to the previous commit if they fail |
 | [`weekly-backup`](host/scripts/weekly-backup.sh) | host, systemd timer | Sundays 03:00 | rsync snapshots with hardlinks (9 weeks), `pg_dump` for Postgres |
-| [`notify-failure@`](host/scripts/notify-failure.sh) | host, `OnFailure=` | when any of the above fails | posts the unit and the log of its failed run to Discord, at most once an hour per unit. A failed backup or deploy is never silent |
+| [`notify-failure@`](host/scripts/notify-failure.sh) | host, `OnFailure=` | when backup, image-deploy or image-scan fails | posts the unit and the log of its failed run to Discord, at most once an hour per unit. A failed backup or deploy is never silent |
 
 Already have your own units? Add the alert without touching them, as a drop-in (the live box does it this way):
 

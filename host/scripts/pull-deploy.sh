@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Pull-based deploy: the host polls an app repo and redeploys when the branch moves.
 # Nothing has to reach the host from outside (no runner, no SSH keys in CI).
-# If the new version does not become healthy, it goes back to the previous commit and exits 1,
-# so systemd's OnFailure alerts (notify-failure).
+# If the new version does not become healthy, it goes back to the previous commit.
 #
 # Settings come from the environment (see host/pull-deploy/*.env.example):
 #   REPO_DIR       checkout of the app repo on the host
 #   BRANCH         branch to follow (default: main)
 #   COMPOSE_FILE   read by docker compose itself, relative to REPO_DIR
+#   DISCORD_WEBHOOK optional, notified when a deploy is rolled back
 set -euo pipefail
 : "${REPO_DIR:?}"
 BRANCH=${BRANCH:-main}
@@ -29,8 +29,11 @@ if docker compose up -d --build --remove-orphans --wait --wait-timeout 180; then
   exit 0
 fi
 
+msg="deploy of $(basename "$REPO_DIR") ${new:0:7} unhealthy, rolled back to ${old:0:7}"
+echo "$msg" >&2
 git reset --hard --quiet "$old"
 docker compose up -d --build --remove-orphans
-# last line of the run, so it is what the alert's log tail ends with
-echo "deploy of $(basename "$REPO_DIR") ${new:0:7} unhealthy, rolled back to ${old:0:7}" >&2
+if [ -n "${DISCORD_WEBHOOK:-}" ]; then
+  curl -fsS -H 'Content-Type: application/json' -d "{\"content\":\"$msg\"}" "$DISCORD_WEBHOOK" || true
+fi
 exit 1

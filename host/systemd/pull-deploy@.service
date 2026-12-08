@@ -1,6 +1,5 @@
 [Unit]
 Description=Pull-based deploy of %i
-OnFailure=notify-failure@%n.service
 After=docker.service network-online.target
 Wants=network-online.target
 
