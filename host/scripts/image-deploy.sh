@@ -3,20 +3,16 @@
 # Pulls, then compares each service's image with the one its container is running. If it changed,
 # recreates the service and waits for its healthcheck. If that fails, puts the previous image back
 # under the same tag, recreates, remembers the bad image so the next run doesn't retry it, and
-# alerts Discord. The image that was running is tagged <ref>-prev before the pull: the last known
-# good one, kept from being garbage-collected once the pull moves the tag.
-#   image-deploy <stack-dir>     (DISCORD_WEBHOOK optional, from the environment)
+# exits 1 so systemd's OnFailure alerts (notify-failure). The image that was running is tagged
+# <ref>-prev before the pull: the last known good one, kept from being garbage-collected once the
+# pull moves the tag.
+#   image-deploy <stack-dir>
 set -euo pipefail
 cd "${1:?usage: image-deploy <stack-dir>}"
 stack=$(basename "$PWD")
 
 id_of() { docker image inspect -f '{{.Id}}' "$1" 2>/dev/null || true; }
 running() { docker inspect -f '{{.Image}}' "$(docker compose ps -q "$1")" 2>/dev/null || true; }
-notify() {
-  echo "$1" >&2
-  [ -z "${DISCORD_WEBHOOK:-}" ] || jq -n --arg c "$1" '{content: $c}' \
-    | curl -fsS -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK" >/dev/null || true
-}
 
 cfg=$(docker compose config --format json)
 mapfile -t services < <(jq -r '.services | to_entries[] | select(.value.image) | .key' <<<"$cfg")
@@ -55,5 +51,5 @@ for s in "${changed[@]}"; do
   [ -z "${old[$s]}" ] || docker tag "${ref[$s]}-prev" "${ref[$s]}"
 done
 docker compose up -d --force-recreate "${changed[@]}"
-notify "image-deploy: $stack: ${changed[*]} unhealthy after the new image, rolled back to the previous one"
+echo "image-deploy: $stack: ${changed[*]} unhealthy after the new image, rolled back to the previous one" >&2
 exit 1

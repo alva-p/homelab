@@ -13,6 +13,6 @@ for img in $(docker ps --format '{{.Image}}' | sort -u); do
   if [ "$crit" != 0 ] || [ "$high" != 0 ]; then report+="$img: CRITICAL $crit, HIGH $high"$'\n'; fi
 done
 if [ -n "$report" ] && [ -n "${DISCORD_WEBHOOK:-}" ]; then
-  msg=$(printf 'Trivy (fixable) on %s:\n%s' "$(hostname)" "$report" | head -c 1900)
+  msg=$(printf '%sTrivy (fixable) on %s:\n%s' "${DISCORD_MENTION:+$DISCORD_MENTION }" "$(hostname)" "$report" | head -c 1900)
   jq -n --arg c "$msg" '{content: $c}' | curl -fsS -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK" >/dev/null
 fi

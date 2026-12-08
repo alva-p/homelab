@@ -1,11 +1,11 @@
 [Unit]
 Description=Pull-based deploy of the %i stack
+OnFailure=notify-failure@%n.service
 After=docker.service network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
 User=deploy
-# deploy is a member of the docker group; DISCORD_WEBHOOK lives in /etc/homelab/alerts.env
-EnvironmentFile=-/etc/homelab/alerts.env
+# deploy is a member of the docker group
 ExecStart=/usr/local/bin/image-deploy /srv/stacks/%i

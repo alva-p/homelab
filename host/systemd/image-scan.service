@@ -1,5 +1,6 @@
 [Unit]
 Description=Trivy scan of every running image
+OnFailure=notify-failure@%n.service
 After=docker.service network-online.target
 Wants=network-online.target
 

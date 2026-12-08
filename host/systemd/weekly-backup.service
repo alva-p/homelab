@@ -1,5 +1,6 @@
 [Unit]
 Description=Weekly backup (rsync snapshots, 9 weeks)
+OnFailure=notify-failure@%n.service
 
 [Service]
 Type=oneshot

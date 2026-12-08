@@ -35,6 +35,24 @@ The diagram is generated from [`docs/diagram/homelab.toml`](docs/diagram/homelab
 | [`image-scan`](host/scripts/image-scan.sh) | host, systemd timer | daily 05:30 | Trivy over every image a running container uses, including ones built on the host; fixable HIGH/CRITICAL to Discord |
 | [`pull-deploy@`](host/scripts/pull-deploy.sh) | host, systemd timer | every 5 min | `git fetch` on an app repo; on new commits rebuilds, waits for healthchecks and **rolls back** to the previous commit if they fail |
 | [`weekly-backup`](host/scripts/weekly-backup.sh) | host, systemd timer | Sundays 03:00 | rsync snapshots with hardlinks (9 weeks), `pg_dump` for Postgres |
+| [`notify-failure@`](host/scripts/notify-failure.sh) | host, `OnFailure=` | when any of the above fails | posts the unit and the log of its failed run to Discord, at most once an hour per unit. A failed backup or deploy is never silent |
+
+Already have your own units? Add the alert without touching them, as a drop-in (the live box does it this way):
+
+```bash
+sudo mkdir -p /etc/systemd/system/weekly-backup.service.d
+printf '[Unit]\nOnFailure=notify-failure@%%n.service\n' | sudo tee /etc/systemd/system/weekly-backup.service.d/notify-failure.conf
+sudo systemctl daemon-reload
+```
+
+An alert you never fired is not an alert (the live box had its webhook commented out, and nobody knew until this test). Test it end to end with a unit that fails on purpose:
+
+```bash
+sudo systemd-run --unit=test-alert -p OnFailure=notify-failure@test-alert.service.service sh -c 'echo test; exit 1'
+sudo systemctl reset-failed test-alert   # after the message arrives
+```
+
+The webhook goes in `/etc/homelab/alerts.env` ([example](host/alerts.env.example)).
 
 Why deploys are pull-based (both `image-deploy` and `pull-deploy`): a self-hosted runner on a public repo would run code from anyone's pull request on the home server, and push-based deploys need SSH keys or a VPN key in CI. Polling needs neither.
 
@@ -44,9 +62,10 @@ Why deploys are pull-based (both `image-deploy` and `pull-deploy`): a self-hoste
 services/<stack>/compose.yaml   one directory per stack, plus .env.example
 services/edge/cloudflared/      tunnel ingress (example)
 host/docker/daemon.json         log limits
-host/scripts/                   image-deploy, image-scan, pull-deploy, weekly-backup
+host/scripts/                   image-deploy, image-scan, pull-deploy, weekly-backup, notify-failure
 host/systemd/                   their timers
 host/pull-deploy/               one env file per app deployed by pull
+host/alerts.env.example         Discord webhook for every alert
 .github/                        ci, trivy, dependabot
 docs/diagram/                   homelab.toml + render.py -> docs/homelab.svg
 ```
@@ -61,5 +80,6 @@ docs/diagram/                   homelab.toml + render.py -> docs/homelab.svg
 
 - [ ] Weekly automated restore test of the latest snapshot in a throwaway container
 - [ ] Encrypted off-site copy (restic)
-- [ ] Netdata and timer failures (`OnFailure=`) to the same Discord channel
+- [x] Timer failures (`OnFailure=`) to Discord
+- [ ] Netdata alerts to the same Discord channel
 - [ ] Drift check: alert when a running container no longer matches its compose file

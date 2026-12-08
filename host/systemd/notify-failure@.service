@@ -1,0 +1,10 @@
+[Unit]
+Description=Alert Discord that %i failed
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/homelab/alerts.env
+ExecStart=/usr/local/sbin/notify-failure %i
+# keeps the one-alert-per-hour stamps between runs; /run is cleared on reboot
+RuntimeDirectory=notify-failure
+RuntimeDirectoryPreserve=yes
