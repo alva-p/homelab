@@ -32,7 +32,7 @@ note = "only via the tunnel · bound to 127.0.0.1"
 items = [
   { name = "cloudflared", sub = "tunnel, dials out", icon = "di:cloudflare" },
   { name = "Family Storage", sub = "photos · login + rate limit · :8080" },
-  { name = "ECOToken API", sub = "NestJS + Postgres · pull-deployed · :3300", icon = "si:nestjs#E0234E" },
+  { name = "ECOToken API", sub = "NestJS + Postgres · own update timer · :3300", icon = "si:nestjs#E0234E" },
   { name = "yt-jam", sub = "music rooms · GHCR image · :8095", icon = "di:youtube-music" },
   { name = "chain-table API", sub = "on-chain data · :3001", icon = "di:ethereum" },
   { name = "status page", sub = "nginx + small API · :8081", icon = "di:nginx" },
@@ -99,7 +99,6 @@ items = [
   { name = "weekly-backup.timer", sub = "Sun 03:00 · rsync snapshots · 9 weeks", icon = "di:linux" },
   { name = "image-deploy@.timer", sub = "GHCR :main every 5 min · rollback if unhealthy", icon = "di:linux" },
   { name = "image-scan.timer", sub = "daily Trivy on every running image", icon = "di:linux" },
-  { name = "pull-deploy@.timer", sub = "git-based deploy · every 5 min", icon = "di:linux" },
   { name = "unattended-upgrades", sub = "daily security updates", icon = "di:ubuntu-linux" },
   { name = "wazuh-agent", sub = "ships host events to Wazuh", icon = "di:wazuh" },
   { name = "Tailscale node", sub = "SSH by key only", icon = "di:tailscale" },

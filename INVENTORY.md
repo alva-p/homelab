@@ -13,7 +13,7 @@ What runs on the box, how it is reached, and whether it is backed up.
 | Wazuh | SIEM, agent on the host | TS | config only (indexer rebuilt) | Homepage |
 | Jellyfin | Media server | LAN+TS | volume (media read-only) | Homepage |
 | Photos | Family photo storage (own app) | public | `/data/uploads` | Homepage |
-| ECOToken API | NestJS + Postgres backend for a public dApp, pull-deployed | public | `pg_dump` + volume | healthcheck, Homepage |
+| ECOToken API | NestJS + Postgres backend for a public dApp, updated by its own timer (not in this repo) | public | `pg_dump` + volume | healthcheck, Homepage |
 | [yt-jam](https://github.com/alva-p/yt-jam) | Shared listening rooms, image from GHCR | public | stateless | healthcheck, image-deploy |
 | [findings-crm](https://github.com/alva-p/findings-crm) | Findings tracker, image from GHCR | LAN+TS | browser storage | healthcheck, image-deploy |
 | [deals-watch](https://github.com/alva-p/deals-watch) | Price watcher, image from GHCR | LAN+TS | `./data` | healthcheck, image-deploy |
@@ -22,4 +22,4 @@ What runs on the box, how it is reached, and whether it is backed up.
 | Bots | Discord and Telegram bots | outbound only | volumes | restart policy |
 | Camera NVR | 24/7 recording from an old phone | TS | clips on `/data` | Homepage |
 
-Host timers: `weekly-backup.timer` (Sun 03:00), `image-deploy@<app>.timer` (every 5 min), `image-scan.timer` (daily 05:30), `pull-deploy@ecotoken.timer` (every 5 min), unattended-upgrades (daily).
+Host timers: `weekly-backup.timer` (Sun 03:00), `image-deploy@<app>.timer` (every 5 min), `image-scan.timer` (daily 05:30), ECOToken's own update timer (every 5 min), unattended-upgrades (daily).
