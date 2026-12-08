@@ -1,0 +1,9 @@
+[Unit]
+Description=Restore a sample of the newest backup and compare it with the originals
+OnFailure=notify-failure@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/restore-test
+Nice=10
+IOSchedulingClass=idle
