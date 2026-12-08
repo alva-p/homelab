@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Render docs/homelab.svg from docs/diagram/homelab.toml (stdlib only).
 
-Icons are fetched once into docs/diagram/.icons/ (gitignored) and embedded as data URIs,
+Icons are fetched once into docs/diagram/.icons/ (gitignored) and inlined as nested <svg>,
 because GitHub shows SVGs as <img>, which cannot load external files.
 """
-import base64
 import html
 import pathlib
 import re
@@ -40,8 +39,13 @@ W = RIGHT_X + SIDE_W + M
 esc = lambda s: html.escape(str(s), quote=True)
 
 
-def icon_uri(spec):
-    """'di:name' or 'si:slug#hex' -> data URI, or None for a letter badge."""
+def icon_svg(spec, x, y, size):
+    """'di:name' or 'si:slug#hex' -> inline <svg>, or None for a letter badge.
+
+    Inline, not <image href="data:...">: raw.githubusercontent.com serves SVGs with CSP
+    default-src 'none', which blocks data: images when the file is opened on its own.
+    Ids and classes get a per-icon prefix so icons can't restyle each other (.st0, id="a").
+    """
     if not spec:
         return None
     src, _, rest = spec.partition(":")
@@ -51,10 +55,23 @@ def icon_uri(spec):
         CACHE.mkdir(exist_ok=True)
         with urllib.request.urlopen(SOURCES[src].format(name), timeout=20) as r:
             path.write_bytes(r.read())
-    svg = path.read_text()
-    if color:  # simple-icons are monochrome paths
-        svg = svg.replace("<svg ", f'<svg fill="#{color}" ', 1)
-    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+    svg = re.sub(r"<\?xml.*?\?>|<!--.*?-->|<!DOCTYPE.*?>|<title>.*?</title>", "", path.read_text(), flags=re.S)
+    attrs, inner = re.search(r"<svg\b([^>]*)>(.*)</svg>", svg, re.S).groups()
+    vb = re.search(r'viewBox="([^"]+)"', attrs)
+    if vb:
+        vb = vb.group(1)
+    else:  # some icons only give width/height
+        w, h = (re.search(rf'{k}="([\d.]+)', attrs).group(1) for k in ("width", "height"))
+        vb = f"0 0 {w} {h}"
+    p = re.sub(r"\W", "-", f"{src}-{name}")
+    inner = re.sub(r'\bid="([^"]+)"', rf'id="{p}-\1"', inner)
+    inner = re.sub(r"url\(#([^)]+)\)", rf"url(#{p}-\1)", inner)
+    inner = re.sub(r'(?:xlink:)?href="#([^"]+)"', rf'href="#{p}-\1"', inner)
+    inner = re.sub(r'\bclass="([^"]+)"', lambda m: 'class="' + " ".join(f"{p}-{c}" for c in m.group(1).split()) + '"', inner)
+    inner = re.sub(r"<style[^>]*>(.*?)</style>",
+                   lambda m: "<style>" + re.sub(r"\.([A-Za-z_][\w-]*)", rf".{p}-\1", m.group(1)) + "</style>", inner, flags=re.S)
+    fill = f' fill="#{color}"' if color else (f' fill="{f.group(1)}"' if (f := re.search(r'\bfill="([^"]+)"', attrs)) else "")
+    return f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="{vb}"{fill}>{inner}</svg>'
 
 
 def rect(x, y, w, h, fill="#fff", stroke=INK, sw=1.5, r=8, dash=None):
@@ -69,9 +86,9 @@ def text(x, y, s, size=13, color=INK, weight=400, anchor="start", italic=False, 
 
 
 def badge(x, y, spec, name, size=22):
-    uri = icon_uri(spec)
-    if uri:
-        return f'<image x="{x}" y="{y}" width="{size}" height="{size}" href="{uri}"/>'
+    inline = icon_svg(spec, x, y, size)
+    if inline:
+        return inline
     c = size / 2
     return (f'<circle cx="{x + c}" cy="{y + c}" r="{c}" fill="#e6e8eb" stroke="#c4c9cf"/>'
             + text(x + c, y + c + 5, name[0].upper(), 14, MUTED, 700, "middle"))
