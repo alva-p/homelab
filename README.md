@@ -5,6 +5,8 @@
 
 A single home server, run with the habits of a production environment: nothing exposed by accident, pinned images that are scanned every day, deploys that roll back, and backups on a timer.
 
+Write-up of how its safety nets were tested (and the alert that had never fired): [The alert that never fired](https://www.alvaropineda.xyz/blog/en/homelab-alertas) · [en español](https://www.alvaropineda.xyz/blog/es/homelab-alertas).
+
 This repo is a **sanitized reference** of the live box: same layout and patterns, with placeholders for IPs, domains and secrets (see [What differs from the live box](#what-differs-from-the-live-box)).
 
 ## The box
