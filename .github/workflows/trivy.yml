@@ -31,7 +31,7 @@ jobs:
             { echo "**$img**"; echo '```'; grep -E 'Total: |FATAL' "$out" || echo "clean"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done
           echo "FLAGGED=$flagged" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: trivy-reports
           path: reports/
