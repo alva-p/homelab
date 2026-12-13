@@ -39,6 +39,10 @@ The diagram is generated from [`docs/diagram/homelab.toml`](docs/diagram/homelab
 | [`restore-test`](host/scripts/restore-test.sh) | host, systemd timer | Mondays 08:00 | checks the newest snapshot finished and is under 8 days old, restores a random sample of files and compares them with the originals. A backup nobody restored is a hope, not a backup |
 | [`notify-failure@`](host/scripts/notify-failure.sh) | host, `OnFailure=` | when backup, image-deploy or image-scan fails | posts the unit and the log of its failed run to Discord, at most once an hour per unit. A failed backup or deploy is never silent |
 
+Every alert reaches Discord as an embed coloured by urgency. Examples of each one: [docs/alerts](docs/alerts/).
+
+[![Trivy weekly alert on Discord](docs/alerts/trivy-weekly.png)](docs/alerts/)
+
 Already have your own units? Add the alert without touching them, as a drop-in (the live box does it this way):
 
 ```bash
