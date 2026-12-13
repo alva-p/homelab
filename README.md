@@ -34,10 +34,31 @@ The diagram is generated from [`docs/diagram/homelab.toml`](docs/diagram/homelab
 | [`trivy`](.github/workflows/trivy.yml) | GitHub Actions | daily + when a stack changes | scans every image declared in `services/`, writes the report to the run summary, notifies Discord when something fixable shows up |
 | [Dependabot](.github/dependabot.yml) | GitHub | weekly | PRs for new image tags and action versions; each PR goes through `ci` and `trivy` |
 | [`image-deploy@`](host/scripts/image-deploy.sh) | host, systemd timer | every 5 min | pulls `:main` of each app from GHCR (built and Trivy-scanned by its own CI); recreates, waits for healthchecks, **rolls back** to the previous image and alerts Discord if they fail. End-to-end test: [`test-image-deploy.sh`](host/scripts/test-image-deploy.sh) |
-| [`image-scan`](host/scripts/image-scan.sh) | host, systemd timer | daily 05:30 | Trivy over every image a running container uses, including ones built on the host; fixable HIGH/CRITICAL to Discord |
+| [`image-scan`](host/scripts/image-scan.sh) | host, systemd timer | daily 05:30 | Trivy over every image a running container uses, including ones built on the host. Discord gets only what got worse since yesterday, plus the full table on Mondays, so the daily message is never the same wall |
 | [`weekly-backup`](host/scripts/weekly-backup.sh) | host, systemd timer | Sundays 03:00 | rsync snapshots with hardlinks (9 weeks), `pg_dump` for Postgres |
 | [`restore-test`](host/scripts/restore-test.sh) | host, systemd timer | Mondays 08:00 | checks the newest snapshot finished and is under 8 days old, restores a random sample of files and compares them with the originals. A backup nobody restored is a hope, not a backup |
-| [`notify-failure@`](host/scripts/notify-failure.sh) | host, `OnFailure=` | when backup, image-deploy or image-scan fails | posts the unit and the log of its failed run to Discord, at most once an hour per unit. A failed backup or deploy is never silent |
+| [`notify-failure@`](host/scripts/notify-failure.sh) | host, `OnFailure=` | when any of these units fails | posts the unit and the log of its failed run to Discord, at most once an hour per unit. A failed backup or deploy is never silent |
+
+### What else reaches Discord
+
+Each check is a small script that posts through [`discord-notify`](host/scripts/discord-notify.sh), an embed coloured by urgency. All of them are tested with fake `docker`, `ss`, `curl`, `apt` and `journalctl` in [`test-alerts.sh`](host/scripts/test-alerts.sh), so the test never scans or posts anything.
+
+| Check | Runs | Alerts when |
+|---|---|---|
+| [`ssh-login-alert`](host/scripts/ssh-login-alert.sh) | PAM, every SSH login ([line](host/config/pam-sshd.conf)) | a login succeeds from an IP that is not the LAN, Tailscale or Docker. Never blocks the login |
+| [`port-watch`](host/scripts/port-watch.sh) | every 10 min | a new port listens outside loopback; each port alerts once |
+| [`container-watch`](host/scripts/container-watch.sh) | every 5 min | a container turns unhealthy, restarts, or loops; and when it recovers |
+| [`backup-check`](host/scripts/backup-check.sh) | daily 09:00 | the newest backup is stale, under half the size of the previous one, or `/data` is not mounted. A backup can "succeed" and be empty |
+| [`boot-alert`](host/scripts/boot-alert.sh) | every boot | always; says whether the previous shutdown was clean or a power cut / hang |
+| [`security-updates`](host/scripts/security-updates.sh) | Mondays 09:05 | packages are pending (security ones counted) or a reboot is needed to load a fix |
+| [`smart-alert`](host/scripts/smart-alert.sh) | smartd ([line](host/config/smartd.conf)) | a disk reports SMART errors |
+| [Wazuh](services/wazuh/integration/) | every alert | level 10+, SATA disk failure (5138) or new user (5902); one message per rule every 30 min |
+| [Netdata](services/monitoring/netdata/health_alarm_notify.conf.example) | every alarm | an alarm turns CRITICAL |
+
+
+Every alert reaches Discord as an embed coloured by urgency. Examples of each one: [docs/alerts](docs/alerts/).
+
+[![Trivy weekly alert on Discord](docs/alerts/trivy-weekly.png)](docs/alerts/)
 
 Already have your own units? Add the alert without touching them, as a drop-in (the live box does it this way):
 
@@ -64,9 +85,13 @@ Why deploys are pull-based: a self-hosted runner on a public repo would run code
 services/<stack>/compose.yaml   one directory per stack, plus .env.example
 services/edge/cloudflared/      tunnel ingress (example)
 host/docker/daemon.json         log limits
-host/scripts/                   image-deploy, image-scan, weekly-backup, restore-test, notify-failure
+host/scripts/                   image-deploy, image-scan, weekly-backup, restore-test, notify-failure,
+                                discord-notify and the Discord checks, with their tests
 host/systemd/                   their timers
-host/alerts.env.example         Discord webhook for every alert
+host/config/                    the PAM and smartd lines that call the alert scripts
+host/alerts.env.example         Discord webhook and mentions for every alert
+services/wazuh/integration/     Wazuh -> Discord integration
+docs/alerts/                    what every alert looks like on Discord (render.py)
 .github/                        ci, trivy, dependabot
 docs/diagram/                   homelab.toml + render.py -> docs/homelab.svg
 ```

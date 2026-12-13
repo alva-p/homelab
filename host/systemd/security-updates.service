@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly Discord summary of pending updates
+OnFailure=notify-failure@%n.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/homelab/alerts.env
+ExecStart=/usr/local/sbin/security-updates

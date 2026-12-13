@@ -1,0 +1,17 @@
+  <!-- Goes inside <ossec_config> in config/wazuh_cluster/wazuh_manager.conf (wazuh-docker single-node).
+       WEBHOOK: the same URL as DISCORD_WEBHOOK. api_key: Discord user IDs to ping, comma-separated. -->
+  <!-- Discord: nivel >= 10, y también falla de disco SATA (5138) y usuario nuevo (5902) -->
+  <integration>
+    <name>custom-discord</name>
+    <hook_url>WEBHOOK</hook_url>
+    <api_key>YOUR_DISCORD_USER_ID,ANOTHER_USER_ID</api_key>
+    <level>10</level>
+    <alert_format>json</alert_format>
+  </integration>
+  <integration>
+    <name>custom-discord</name>
+    <hook_url>WEBHOOK</hook_url>
+    <api_key>YOUR_DISCORD_USER_ID,ANOTHER_USER_ID</api_key>
+    <rule_id>5138,5902</rule_id>
+    <alert_format>json</alert_format>
+  </integration>
