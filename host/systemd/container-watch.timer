@@ -1,0 +1,9 @@
+[Unit]
+Description=Alert Discord about unhealthy or restarting containers (timer)
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=false
+
+[Install]
+WantedBy=timers.target

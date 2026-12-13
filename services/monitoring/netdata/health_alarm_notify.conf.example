@@ -1,0 +1,5 @@
+# Netdata -> Discord, only CRITICAL (disk almost full, RAM, temperature, etc.). Overrides the stock file.
+# Copy to /etc/netdata/health_alarm_notify.conf inside the netdata-config volume (root:201, 640); WEBHOOK = DISCORD_WEBHOOK.
+SEND_DISCORD="YES"
+DISCORD_WEBHOOK_URL="WEBHOOK"
+DEFAULT_RECIPIENT_DISCORD="alarms|critical"

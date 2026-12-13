@@ -5,6 +5,7 @@ red is urgent, orange needs a look, green means it was resolved, and blue is for
 The messages are in Spanish, as on the live box.
 
 These are rendered from the real payloads the alert scripts build, fed with test data, so the IPs, sizes and names are samples.
+After changing a message, run `EXAMPLE_HOST=homelab python3 docs/alerts/render.py` (needs Chromium and ImageMagick).
 
 | | |
 |---|---|

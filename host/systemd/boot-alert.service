@@ -1,0 +1,14 @@
+[Unit]
+Description=Tell Discord the server booted
+OnFailure=notify-failure@%n.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=-/etc/homelab/alerts.env
+ExecStart=/usr/local/sbin/boot-alert
+
+[Install]
+WantedBy=multi-user.target
