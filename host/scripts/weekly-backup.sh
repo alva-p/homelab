@@ -36,5 +36,9 @@ docker exec ecotoken-develop-postgres-1 pg_dump -U ecotoken ecotoken | gzip > "$
 mv "$D/pg/ecotoken.sql.gz.tmp" "$D/pg/ecotoken.sql.gz"
 touch "$D/.ok"  # marker: this snapshot finished
 
-snaps=("$B"/[0-9][0-9][0-9][0-9]-W[0-9][0-9])
-if [ ${#snaps[@]} -gt "$KEEP" ]; then rm -rf "${snaps[@]:0:${#snaps[@]}-KEEP}"; fi
+# Rotation counts only finished snapshots (.ok): weeks of failed runs must not push the good ones out.
+ok=("$B"/[0-9][0-9][0-9][0-9]-W[0-9][0-9]/.ok)
+if [ ${#ok[@]} -gt "$KEEP" ]; then
+  oldest_kept=$(dirname "${ok[-KEEP]}")
+  for s in "$B"/[0-9][0-9][0-9][0-9]-W[0-9][0-9]; do if [[ $s < $oldest_kept ]]; then rm -rf "$s"; fi; done
+fi

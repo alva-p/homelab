@@ -10,7 +10,7 @@ series=(
 )
 [ -z "${BACKUP_SERIES:-}" ] || mapfile -t series <<<"$BACKUP_SERIES"  # tests
 problems=""
-mountpoint -q /data || problems+="❌ **/data no está montado**: los backups semanales y de stock-arb no tienen dónde escribir."$'\n'
+mountpoint -q /data || problems+="❌ **/data no está montado**: los backups no tienen dónde escribir."$'\n'
 for s in "${series[@]}"; do
   read -r glob maxh <<<"$s"
   mapfile -t files < <(compgen -G "$glob")

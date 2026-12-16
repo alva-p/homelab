@@ -11,7 +11,7 @@ This repo is a **sanitized reference** of the live box: same layout and patterns
 
 ## The box
 
-One machine (Ryzen 5 2400G, 14 GB RAM, 240 GB SSD + 1 TB HDD, Ubuntu 24.04 LTS) running about 30 containers ([INVENTORY.md](INVENTORY.md)).
+One machine (Ryzen 5 2400G, Radeon R7 360, 14 GB RAM, 240 GB SSD + 1 TB HDD, Ubuntu 24.04 LTS) running about 30 containers ([INVENTORY.md](INVENTORY.md)).
 
 ![Homelab network and services](docs/homelab.svg)
 
@@ -30,14 +30,14 @@ The diagram is generated from [`docs/diagram/homelab.toml`](docs/diagram/homelab
 
 | Pipeline | Where | When | What it does |
 |---|---|---|---|
-| [`ci`](.github/workflows/ci.yml) | GitHub Actions | every push / PR | calls [alva-p/pipelines](https://github.com/alva-p/pipelines): shellcheck, every compose file parsed with its `.env.example`, gitleaks over the history, CodeQL on the workflows |
+| [`ci`](.github/workflows/ci.yml) | GitHub Actions | every push / PR | runs the alert tests ([`test-alerts.sh`](host/scripts/test-alerts.sh)) and calls [alva-p/pipelines](https://github.com/alva-p/pipelines): shellcheck, every compose file parsed with its `.env.example`, gitleaks over the history, CodeQL on the workflows |
 | [`trivy`](.github/workflows/trivy.yml) | GitHub Actions | daily + when a stack changes | scans every image declared in `services/`, writes the report to the run summary, notifies Discord when something fixable shows up |
-| [Dependabot](.github/dependabot.yml) | GitHub | weekly | PRs for new image tags and action versions; each PR goes through `ci` and `trivy` |
+| [Dependabot](.github/dependabot.yml) | GitHub | weekly | PRs for new image tags and action versions; each PR goes through `ci` and `trivy`. Patch bumps merge themselves once `ci` passes ([dependabot-auto-merge](https://github.com/alva-p/pipelines/blob/main/.github/workflows/dependabot-auto-merge.yml)); minor and major wait for a human |
 | [`image-deploy@`](host/scripts/image-deploy.sh) | host, systemd timer | every 5 min | pulls `:main` of each app from GHCR (built and Trivy-scanned by its own CI); recreates, waits for healthchecks, **rolls back** to the previous image and alerts Discord if they fail. End-to-end test: [`test-image-deploy.sh`](host/scripts/test-image-deploy.sh) |
 | [`image-scan`](host/scripts/image-scan.sh) | host, systemd timer | daily 05:30 | Trivy over every image a running container uses, including ones built on the host. Discord gets only what got worse since yesterday, plus the full table on Mondays, so the daily message is never the same wall |
 | [`weekly-backup`](host/scripts/weekly-backup.sh) | host, systemd timer | Sundays 03:00 | rsync snapshots with hardlinks (9 weeks), `pg_dump` for Postgres |
 | [`restore-test`](host/scripts/restore-test.sh) | host, systemd timer | Mondays 08:00 | checks the newest snapshot finished and is under 8 days old, restores a random sample of files and compares them with the originals. A backup nobody restored is a hope, not a backup |
-| [`notify-failure@`](host/scripts/notify-failure.sh) | host, `OnFailure=` | when any of these units fails | posts the unit and the log of its failed run to Discord, at most once an hour per unit. A failed backup or deploy is never silent |
+| [`notify-failure@`](host/scripts/notify-failure.sh) | host, `OnFailure=` | when any of these units fails | posts the unit and the log of its failed run to Discord (red embed), at most once an hour per unit. A failed backup or deploy is never silent |
 
 ### What else reaches Discord
 
@@ -108,5 +108,8 @@ docs/diagram/                   homelab.toml + render.py -> docs/homelab.svg
 
 - [x] Weekly automated restore test of the latest snapshot
 - [x] Timer failures (`OnFailure=`) to Discord
-- [ ] Netdata alerts to the same Discord channel
+- [x] Netdata alerts to the same Discord channel
+- [x] Security and anomaly checks to Discord (SSH logins, new ports, containers, backups, SMART, Wazuh)
+- [ ] Second local disk for backups (today they share the data disk)
+- [ ] Weekly restore test of the Postgres dump into a throwaway container
 - [ ] Drift check: alert when a running container no longer matches its compose file

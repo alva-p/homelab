@@ -7,7 +7,7 @@ What runs on the box, how it is reached, and whether it is backed up.
 |---|---|---|---|---|
 | Cloudflare Tunnel | Public ingress, no open ports | outbound only | config in `/etc` | Netdata |
 | Homepage | Dashboard with health dots | LAN+TS | volume | itself |
-| Netdata | Real-time metrics, disk alerts | LAN+TS | volume | — |
+| Netdata | Real-time metrics, disk alerts | LAN+TS | volume | container-watch |
 | Portainer | Container management | LAN+TS | volume | Homepage |
 | Cockpit | Host administration | LAN+TS | `/etc` | Homepage |
 | Wazuh | SIEM, agent on the host | TS | config only (indexer rebuilt) | Homepage |
@@ -22,4 +22,4 @@ What runs on the box, how it is reached, and whether it is backed up.
 | Bots | Discord and Telegram bots | outbound only | volumes | restart policy |
 | Camera NVR | 24/7 recording from an old phone | TS | clips on `/data` | Homepage |
 
-Host timers: `weekly-backup.timer` (Sun 03:00), `image-deploy@<app>.timer` (every 5 min), `image-scan.timer` (daily 05:30), ECOToken's own update timer (every 5 min), unattended-upgrades (daily).
+Host timers: `weekly-backup.timer` (Sun 03:00), `image-deploy@<app>.timer` (every 5 min), `image-scan.timer` (daily 05:30), `restore-test.timer` (Mon 08:00), `port-watch.timer` (every 10 min), `container-watch.timer` (every 5 min), `backup-check.timer` (daily 09:00), `security-updates.timer` (Mon 09:05), `boot-alert.service` (every boot), ECOToken's own update timer (every 5 min), unattended-upgrades (daily).

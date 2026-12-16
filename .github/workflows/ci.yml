@@ -11,6 +11,15 @@ jobs:
     permissions:
       contents: read
 
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Alert scripts, with fake docker/ss/curl/journalctl
+        run: bash host/scripts/test-alerts.sh
+
   security:
     uses: alva-p/pipelines/.github/workflows/security.yml@v1
     permissions:
@@ -18,3 +27,13 @@ jobs:
       security-events: write
     with:
       codeql-languages: actions
+
+  # Dependabot patch bumps merge themselves once lint, tests and security pass.
+  # Merging here changes no server: the live box is upgraded by hand from these PRs.
+  automerge:
+    if: github.event_name == 'pull_request'
+    needs: [lint, tests, security]
+    uses: alva-p/pipelines/.github/workflows/dependabot-auto-merge.yml@v1
+    permissions:
+      contents: write
+      pull-requests: write

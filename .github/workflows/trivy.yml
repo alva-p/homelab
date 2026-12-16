@@ -45,5 +45,7 @@ jobs:
         run: |
           [ -n "$WEBHOOK" ] || { echo "DISCORD_WEBHOOK not set, skipping"; exit 0; }
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          jq -n --arg c "Trivy found fixable HIGH/CRITICAL in:$FLAGGED"$'\n'"$url" '{content: $c}' \
+          list=$(printf -- '- `%s`\n' $FLAGGED)
+          jq -n --arg d "$list"$'\n'"[Report]($url)" \
+            '{embeds: [{title: "🛡️ Trivy (CI): vulnerabilidades corregibles", description: $d, color: 15105570}]}' \
             | curl -fsS -H 'Content-Type: application/json' -d @- "$WEBHOOK"
