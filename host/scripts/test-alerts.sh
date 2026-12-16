@@ -89,6 +89,7 @@ check "updates: 3 packages, 2 security" "$(last '.embeds[0].description' | grep 
 keep actualizaciones
 
 # backup-check: a stale series and one that shrank by more than half
+fake mountpoint 'exit 0'  # the runner has no /data
 B="$W/data/backups"; mkdir -p "$B/ecotoken" "$B/brujula"
 head -c 59894 /dev/zero > "$B/ecotoken/ecotoken-2026-12-12.sql.gz"; touch -d '-1 day' "$B/ecotoken/ecotoken-2026-12-12.sql.gz"
 head -c 20480 /dev/zero > "$B/ecotoken/ecotoken-2026-12-13.sql.gz"
