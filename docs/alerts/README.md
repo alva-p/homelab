@@ -14,4 +14,4 @@ After changing a message, run `EXAMPLE_HOST=homelab python3 docs/alerts/render.p
 | ![New port](new-port.png) **New listening port.** A port open to the network that was not there before; alerts once. | ![Container unhealthy](container-unhealthy.png) **Container.** It turned unhealthy, restarted, or is stuck in a restart loop. |
 | ![Container recovered](container-recovered.png) **Container recovered.** The same container is healthy again. | ![Backups](backups.png) **Backups.** The newest backup is stale, or under half the size of the previous one. |
 | ![Disk](disk-smart.png) **Disk (SMART).** smartd found errors on a disk. | ![Reboot](unexpected-reboot.png) **Boot.** The box came back up, and the message says whether the previous shutdown was clean. |
-| ![Updates](updates.png) **Updates.** Weekly: pending security packages, or a pending reboot. | |
+| ![Updates](updates.png) **Updates.** Weekly: pending security packages, or a pending reboot. | ![Unit failed](unit-failed.png) **A service failed.** Any unit with `OnFailure=` (backup, deploy, a check): its last log lines, at most once an hour per unit. |
