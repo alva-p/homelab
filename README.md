@@ -11,7 +11,7 @@ This repo is a **sanitized reference** of the live box: same layout and patterns
 
 ## The box
 
-One machine (Ryzen 5 2400G, 14 GB RAM, 240 GB SSD + 1 TB HDD, Ubuntu 24.04 LTS) running about 30 containers ([INVENTORY.md](INVENTORY.md)).
+One machine (Ryzen 5 2400G, Radeon R7 360, 14 GB RAM, 240 GB SSD + 1 TB HDD, Ubuntu 24.04 LTS) running about 30 containers ([INVENTORY.md](INVENTORY.md)).
 
 ![Homelab network and services](docs/homelab.svg)
 
