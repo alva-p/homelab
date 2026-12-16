@@ -11,6 +11,15 @@ jobs:
     permissions:
       contents: read
 
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Alert scripts, with fake docker/ss/curl/journalctl
+        run: bash host/scripts/test-alerts.sh
+
   security:
     uses: alva-p/pipelines/.github/workflows/security.yml@v1
     permissions:

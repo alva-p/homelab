@@ -13,7 +13,7 @@ USERS = {"1": "you", "2": "teammate"}  # the tests ping <@1> <@2>
 # the tests name the payloads in Spanish, like the messages
 NAMES = {"trivy-semanal": "trivy-weekly", "trivy-diario": "trivy-daily", "ssh-externo": "ssh-external-login",
          "puerto-nuevo": "new-port", "contenedor-unhealthy": "container-unhealthy", "contenedor-recuperado": "container-recovered",
-         "disco-smart": "disk-smart", "reinicio-inesperado": "unexpected-reboot", "actualizaciones": "updates"}
+         "disco-smart": "disk-smart", "reinicio-inesperado": "unexpected-reboot", "actualizaciones": "updates", "notify-failure": "unit-failed"}
 CSS = """
 body { margin: 0; background: #313338; font-family: 'gg sans', 'Noto Sans', 'Helvetica Neue', Arial, sans-serif; color: #dbdee1; }
 .msg { display: flex; gap: 16px; padding: 16px 20px; width: 680px; }

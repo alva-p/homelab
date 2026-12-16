@@ -101,4 +101,14 @@ touch "$B/brujula/brujula-2026-12-11.sqlite3"; n=$(sent)
 BACKUP_SERIES="$B/brujula/brujula-*.sqlite3 26" bash "$HERE/backup-check.sh" >/dev/null
 check "backups: fresh single file is OK" "$(sent)" "$n"
 
+# notify-failure: a failed unit posts its log as a red embed, once per hour
+fake systemctl 'echo inv-1'
+fake journalctl 'echo "rsync: connection unexpectedly closed"'
+n=$(sent); RUNTIME_DIRECTORY="$W" bash "$HERE/notify-failure.sh" weekly-backup.service >/dev/null
+check "notify-failure: posts once" "$(sent)" "$((n + 1))"
+check "notify-failure: red, with the log" "$(last '.embeds[0].color') $(last '.embeds[0].description' | grep -c 'rsync: connection')" "15158332 1"
+keep notify-failure
+RUNTIME_DIRECTORY="$W" bash "$HERE/notify-failure.sh" weekly-backup.service >/dev/null
+check "notify-failure: second failure within the hour is not sent" "$(sent)" "$((n + 1))"
+
 echo "all ok"
