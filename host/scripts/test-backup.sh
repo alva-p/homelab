@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016  # fakes are written with literal $vars
 # weekly-backup -> restore-test with a backup.conf, fake docker and mountpoint, real rsync:
 # the configured sources land in the snapshot, skipped volumes don't, restore-test passes and catches a bad copy.
 set -euo pipefail

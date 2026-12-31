@@ -21,8 +21,8 @@ git -C "$HERE" show "$old:./scripts/port-watch.sh" > "$R/usr/local/sbin/port-wat
 echo "# edited on the box" >> "$R/usr/local/sbin/container-watch"
 rc=0; out=$(ROOT=$R bash "$HERE/install.sh" 2>&1) || rc=$?
 cmp -s "$HERE/scripts/port-watch.sh" "$R/usr/local/sbin/port-watch" || { echo "FAIL old repo copy not replaced"; exit 1; }
-tail -1 "$R/usr/local/sbin/container-watch" | grep -q "edited on the box" || { echo "FAIL local edit overwritten"; exit 1; }
-[ "$rc" = 2 ] && grep -q "SKIP $R/usr/local/sbin/container-watch" <<<"$out" || { echo "FAIL skip not reported (rc=$rc)"; exit 1; }
+grep -q "edited on the box" < <(tail -1 "$R/usr/local/sbin/container-watch") || { echo "FAIL local edit overwritten"; exit 1; }
+if [ "$rc" != 2 ] || ! grep -q "SKIP $R/usr/local/sbin/container-watch" <<<"$out"; then echo "FAIL skip not reported (rc=$rc)"; exit 1; fi
 FORCE=1 ROOT=$R bash "$HERE/install.sh" >/dev/null 2>&1
 cmp -s "$HERE/scripts/container-watch.sh" "$R/usr/local/sbin/container-watch" || { echo "FAIL FORCE=1 did not overwrite"; exit 1; }
 echo "ok   install: old copies replaced, local edits kept (exit 2) unless FORCE=1"
