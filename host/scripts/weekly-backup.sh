@@ -10,6 +10,7 @@ D="$B/$(date +%G-W%V)"
 PREV=""
 for s in "$B"/[0-9][0-9][0-9][0-9]-W[0-9][0-9]; do [ "$s" != "$D" ] && PREV=$s; done  # glob is sorted: last = newest
 mkdir -p "$D"
+rm -f "$D/.ok"  # a re-run this week rewrites the snapshot: not finished until the end again
 
 sync_dir() { # sync_dir <source> <subdir> [rsync excludes...]
   local src=$1 sub=$2; shift 2

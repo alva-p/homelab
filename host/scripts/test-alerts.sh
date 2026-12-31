@@ -33,6 +33,9 @@ if [ "$(date +%u)" != 1 ]; then
   check "trivy: only HIGH went up, orange" "$(last '.embeds[0].color')" 15105570
   keep trivy-diario
 fi
+fake docker 'if [ "$1" = ps ]; then echo broken:1; exit; fi; exit 1'
+fails() { if "$@" >/dev/null 2>&1; then return 1; fi; }
+if fails bash "$HERE/image-scan.sh"; then echo "ok   trivy: a failed scan fails the unit"; else check "trivy: a failed scan fails the unit" pass fail; fi
 
 # port-watch: first run is a silent baseline, a new port alerts once, then it is known
 fake ss 'cat "$OUT/../ss"'
@@ -48,6 +51,10 @@ check "ports: new port alerts" "$(last '.embeds[0].description' | grep -c '0.0.0
 keep puerto-nuevo
 n=$(sent); bash "$HERE/port-watch.sh" >/dev/null
 check "ports: known port does not re-alert" "$(sent)" "$n"
+printf 'tcp LISTEN 0 0 0.0.0.0:8080 0.0.0.0:* users:(("dev",pid=6))\n' >> "$W/ss"
+if fails env DISCORD_WEBHOOK= bash "$HERE/port-watch.sh"; then echo "ok   ports: no webhook fails instead of passing quietly"; else check "ports: no webhook must fail" pass fail; fi
+bash "$HERE/port-watch.sh" >/dev/null
+check "ports: a post that failed is retried next run" "$(last '.embeds[0].description' | grep -c '0.0.0.0:8080 dev')" 1
 
 # container-watch: unhealthy, restart, recovery
 fake docker 'case $1 in ps) echo a;; inspect) cat "$OUT/../ct";; esac'
@@ -59,6 +66,8 @@ keep contenedor-unhealthy
 echo 'kojin-bot 2 healthy running' > "$W/ct"; bash "$HERE/container-watch.sh" >/dev/null
 check "containers: recovery is green" "$(last '.embeds[0].color')" 3066993
 keep contenedor-recuperado
+echo 'kojin-bot 2 healthy exited 137' > "$W/ct"; bash "$HERE/container-watch.sh" >/dev/null
+check "containers: stopped with an error is reported" "$(last '.embeds[0].description' | grep -c 'se detuvo con error (exit 137)')" 1
 
 # ssh-login-alert: LAN, Tailscale and Docker are quiet, a public IP alerts
 for ip in 192.168.1.20 100.101.102.103 172.18.0.2 127.0.0.1; do
@@ -87,6 +96,9 @@ fake apt 'printf "Listing...\nopenssl/noble-security 3.0.13-0ubuntu3.9 amd64 [up
 bash "$HERE/security-updates.sh" >/dev/null
 check "updates: 3 packages, 2 security" "$(last '.embeds[0].description' | grep -c '3 paquetes para actualizar, \*\*2 de seguridad')" 1
 keep actualizaciones
+fake apt 'printf "Listing...\nvim/noble-updates 2:9.1.0016-1ubuntu7.9 amd64 [upgradable from: 2:9.1.0016-1ubuntu7.8]\n"'
+bash "$HERE/security-updates.sh" >/dev/null
+check "updates: no security packages still posts, blue" "$(last '.embeds[0].description' | grep -c '1 paquetes para actualizar, \*\*0 de seguridad') $(last '.embeds[0].color')" "1 3447003"
 
 # backup-check: a stale series and one that shrank by more than half
 fake mountpoint 'exit 0'  # the runner has no /data

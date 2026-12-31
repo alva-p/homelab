@@ -7,11 +7,12 @@ set -euo pipefail
 TRIVY=aquasec/trivy:0.77.0
 state=${HOMELAB_STATE:-/var/lib/homelab-alerts}/trivy.tsv
 mkdir -p "${state%/*}"
-report=""
+report="" failed=""
 for img in $(docker ps --format '{{.Image}}' | sort -u); do
   counts=$(docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache "$TRIVY" \
              image --quiet --ignore-unfixed --severity HIGH,CRITICAL --format json "$img" 2>/dev/null \
-           | jq -r '[.Results[]?.Vulnerabilities[]?.Severity] | "\(map(select(. == "CRITICAL")) | length) \(map(select(. == "HIGH")) | length)"') || counts="? ?"
+           | jq -r '[.Results[]?.Vulnerabilities[]?.Severity] | "\(map(select(. == "CRITICAL")) | length) \(map(select(. == "HIGH")) | length)"') \
+           || { counts="? ?"; failed+="$img "; }
   read -r crit high <<<"$counts"
   printf '%-60s CRITICAL %-3s HIGH %s\n' "$img" "$crit" "$high"
   if [ "$crit" != 0 ] || [ "$high" != 0 ]; then report+="$crit $high ${img#ghcr.io/}"$'\n'; fi
@@ -37,6 +38,9 @@ else
   color=orange; if [[ $body == *CRIT_UP ]]; then color=red; body=${body%$'\n'CRIT_UP}; fi
 fi
 printf '%s\n' "$report" > "$state"
-[ -n "$body" ] || exit 0
-printf '```\n%s\n```\nSolo HIGH/CRITICAL con fix disponible. Tabla completa: los lunes o `sudo image-scan`.' "$body" \
-  | discord-notify "$color" "$title"
+if [ -n "$body" ]; then
+  printf '```\n%s\n```\nSolo HIGH/CRITICAL con fix disponible. Tabla completa: los lunes o `sudo image-scan`.' "$body" \
+    | discord-notify "$color" "$title"
+fi
+# a scan that failed is not a clean image: fail the unit so OnFailure posts it
+[ -z "$failed" ] || { echo "trivy failed on: $failed" >&2; exit 1; }

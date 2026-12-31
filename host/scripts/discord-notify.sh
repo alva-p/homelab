@@ -15,7 +15,7 @@ esac
 title=${2:?usage: discord-notify <color> <title>}
 desc=$(head -c 3900)  # embed description limit is 4096
 printf '%s\n%s\n' "$title" "$desc"
-if [ -z "$DISCORD_WEBHOOK" ]; then echo "DISCORD_WEBHOOK not set: not sent" >&2; exit 0; fi
+if [ -z "$DISCORD_WEBHOOK" ]; then echo "DISCORD_WEBHOOK not set: not sent" >&2; exit 1; fi  # fail loudly: a silent alert is how the webhook stayed commented out
 jq -n --arg m "$DISCORD_MENTION" --arg t "${title:0:250}" --arg d "$desc" --argjson c "$color" \
       --arg ts "$(date -u +%FT%TZ)" --arg h "$(hostname)" \
   '{content: $m, embeds: [{title: $t, description: $d, color: $c, timestamp: $ts, footer: {text: $h}}]}' \

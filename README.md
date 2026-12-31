@@ -21,7 +21,7 @@ The diagram is generated from [`docs/diagram/homelab.toml`](docs/diagram/homelab
 
 - **No inbound ports on the router.** Public traffic arrives through a Cloudflare Tunnel, and only to the hostnames listed in its config.
 - **Public apps bind to `127.0.0.1`**, so the tunnel is the only way to reach them.
-- **Private apps bind to the LAN IP and the Tailscale IP, never `0.0.0.0`**: same URL at home and away, invisible to anything else.
+- **Private apps bind to the LAN IP and the Tailscale IP, never `0.0.0.0`**: same URL at home and away, invisible to anything else. One exception: Homepage runs on the host network to health-check loopback-only apps, so it listens on every interface (`HOMEPAGE_ALLOWED_HOSTS` only rejects other hostnames; it is not a firewall).
 - **Secrets live in untracked `.env` files.** Each stack commits a `.env.example`, and CI fails if it misses a variable the stack requires.
 - **Every image tag is pinned.** Dependabot proposes upgrades as PRs; nothing changes because `latest` moved.
 - **Docker logs are capped** (`host/docker/daemon.json`), so a chatty container cannot fill the disk.
@@ -30,7 +30,7 @@ The diagram is generated from [`docs/diagram/homelab.toml`](docs/diagram/homelab
 
 | Pipeline | Where | When | What it does |
 |---|---|---|---|
-| [`ci`](.github/workflows/ci.yml) | GitHub Actions | every push / PR | runs the alert tests ([`test-alerts.sh`](host/scripts/test-alerts.sh)) and calls [alva-p/pipelines](https://github.com/alva-p/pipelines): shellcheck, every compose file parsed with its `.env.example`, gitleaks over the history, CodeQL on the workflows |
+| [`ci`](.github/workflows/ci.yml) | GitHub Actions | every push / PR | runs the alert tests ([`test-alerts.sh`](host/scripts/test-alerts.sh)), the deploy/rollback end-to-end test ([`test-image-deploy.sh`](host/scripts/test-image-deploy.sh)) and calls [alva-p/pipelines](https://github.com/alva-p/pipelines): shellcheck, every compose file parsed with its `.env.example`, gitleaks over the history, CodeQL on the workflows |
 | [`trivy`](.github/workflows/trivy.yml) | GitHub Actions | daily + when a stack changes | scans every image declared in `services/`, writes the report to the run summary, notifies Discord when something fixable shows up |
 | [Dependabot](.github/dependabot.yml) | GitHub | weekly | PRs for new image tags and action versions; each PR goes through `ci` and `trivy`. Patch bumps merge themselves once `ci` passes ([dependabot-auto-merge](https://github.com/alva-p/pipelines/blob/main/.github/workflows/dependabot-auto-merge.yml)); minor and major wait for a human |
 | [`image-deploy@`](host/scripts/image-deploy.sh) | host, systemd timer | every 5 min | pulls `:main` of each app from GHCR (built and Trivy-scanned by its own CI); recreates, waits for healthchecks, **rolls back** to the previous image and alerts Discord if they fail. End-to-end test: [`test-image-deploy.sh`](host/scripts/test-image-deploy.sh) |
