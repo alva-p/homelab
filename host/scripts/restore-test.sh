@@ -32,4 +32,5 @@ while IFS= read -r -d '' f; do
 done < <(for d in uploads home etc opt; do find "$snap/$d" -type f -print0 2>/dev/null | shuf -z -n "$SAMPLE"; done)
 
 echo "$(basename "$snap"): restored $checked files, $bad differ from the original, $skipped changed since (skipped)"
-[ "$bad" -eq 0 ] && [ "$checked" -gt 0 ]
+[ "$bad" -eq 0 ] && [ "$checked" -gt 0 ] || exit 1  # not the last line any more: set -e ignores a failed && list
+[ -n "${SKIP_PG:-}" ] || PATH=$PATH:/usr/local/sbin pg-restore-test  # the database too, not just files
