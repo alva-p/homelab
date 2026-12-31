@@ -15,6 +15,6 @@ cur=$(ss -Htulnp | awk '{
 if [ ! -f "$known" ]; then printf '%s\n' "$cur" > "$known"; echo "baseline: $(wc -l < "$known") ports"; exit 0; fi
 new=$(comm -13 "$known" <(printf '%s\n' "$cur"))
 [ -n "$new" ] || exit 0
-sort -u "$known" <(printf '%s\n' "$new") -o "$known"
 printf 'Puertos que antes no estaban:\n```\n%s\n```\nSi es esperado, no hay que hacer nada: no vuelve a avisar.' "$new" \
   | discord-notify orange "🚪 Puerto nuevo escuchando"
+sort -u "$known" <(printf '%s\n' "$new") -o "$known"  # only once posted: if Discord failed, the next run retries

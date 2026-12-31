@@ -50,6 +50,9 @@ for s in "${changed[@]}"; do
   id_of "${ref[$s]}" >> .image-deploy-failed
   [ -z "${old[$s]}" ] || docker tag "${ref[$s]}-prev" "${ref[$s]}"
 done
-docker compose up -d --force-recreate "${changed[@]}"
-echo "image-deploy: $stack: ${changed[*]} unhealthy after the new image, rolled back to the previous one" >&2
+if docker compose up -d --force-recreate --wait --wait-timeout 180 "${changed[@]}"; then
+  echo "image-deploy: $stack: ${changed[*]} unhealthy after the new image, rolled back to the previous one" >&2
+else
+  echo "image-deploy: $stack: ${changed[*]} still unhealthy after rolling back (or no previous image): needs a human" >&2
+fi
 exit 1

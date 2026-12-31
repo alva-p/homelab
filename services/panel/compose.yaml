@@ -4,7 +4,7 @@ services:
     image: ghcr.io/gethomepage/homepage:v2.11.0
     network_mode: host  # health checks can reach services that only listen on 127.0.0.1
     environment:
-      HOSTNAME: 0.0.0.0
+      HOSTNAME: 0.0.0.0  # host network takes one address, and it must answer on LAN and Tailscale: the one exception to never binding 0.0.0.0
       PORT: "3005"
       HOMEPAGE_ALLOWED_HOSTS: ${LAN_IP:?}:3005,${TS_IP:?}:3005
       HOMEPAGE_VAR_TS_IP: ${TS_IP}  # used as {{HOMEPAGE_VAR_TS_IP}} in config/services.yaml

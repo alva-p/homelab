@@ -15,8 +15,8 @@ What runs on the box, how it is reached, and whether it is backed up.
 | Photos | Family photo storage (own app) | public | `/data/uploads` | Homepage |
 | ECOToken API | NestJS + Postgres backend for a public dApp, updated by its own timer (not in this repo) | public | `pg_dump` + volume | healthcheck, Homepage |
 | [yt-jam](https://github.com/alva-p/yt-jam) | Shared listening rooms, image from GHCR | public | stateless | healthcheck, image-deploy |
-| [findings-crm](https://github.com/alva-p/findings-crm) | Findings tracker, image from GHCR | LAN+TS | browser storage | healthcheck, image-deploy |
-| [deals-watch](https://github.com/alva-p/deals-watch) | Price watcher, image from GHCR | LAN+TS | `./data` | healthcheck, image-deploy |
+| findings-crm (private repo) | Findings tracker, image from GHCR | LAN+TS | browser storage | healthcheck, image-deploy |
+| deals-watch (private repo) | Price watcher, image from GHCR | LAN+TS | `./data` | healthcheck, image-deploy |
 | Security tooling | Local-LLM audit assistant | LAN+TS | volumes | Homepage |
 | Personal apps | Finance, habits, TV dashboard | LAN+TS | volumes | Homepage |
 | Bots | Discord and Telegram bots | outbound only | volumes | restart policy |
