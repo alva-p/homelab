@@ -15,21 +15,24 @@ snap=${snaps[-1]}  # glob is sorted: last = newest
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 checked=0 bad=0 skipped=0
-# ponytail: samples the dirs that map 1:1 to the host; docker volumes and pg dumps are not sampled.
+# weekly-backup writes .sources ("<subdir> <source dir>"); older snapshots get the fixed map they were made with
+declare -A src
+if [ -f "$snap/.sources" ]; then
+  while read -r sub dir; do src[$sub]=$dir; done < "$snap/.sources"
+else
+  src=([uploads]=/data/uploads [home]=/home [etc]=/etc [opt]=/opt)
+fi
 while IFS= read -r -d '' f; do
-  rel=${f#"$snap"/}
-  case $rel in
-    uploads/*) live=$ROOT/data/$rel ;;
-    home/*|etc/*|opt/*) live=$ROOT/$rel ;;
-  esac
+  rel=${f#"$snap"/} live=""
+  for sub in "${!src[@]}"; do [[ $rel == "$sub"/* ]] && { live=$ROOT${src[$sub]}/${rel#"$sub"/}; break; }; done
   # skip files deleted or changed since the snapshot: those are supposed to differ
-  if [ ! -f "$live" ] || [ "$live" -nt "$snap/.ok" ]; then skipped=$((skipped + 1)); continue; fi
+  if [ -z "$live" ] || [ ! -f "$live" ] || [ "$live" -nt "$snap/.ok" ]; then skipped=$((skipped + 1)); continue; fi
   cp -p "$f" "$tmp/restored"
   if cmp -s "$tmp/restored" "$live"; then checked=$((checked + 1)); else
     echo "MISMATCH: $rel" >&2; bad=$((bad + 1))
   fi
 # sampled per dir: /home has far more (and busier) files, and would crowd the photos out
-done < <(for d in uploads home etc opt; do find "$snap/$d" -type f -print0 2>/dev/null | shuf -z -n "$SAMPLE"; done)
+done < <(for d in "${!src[@]}"; do find "$snap/$d" -type f -print0 2>/dev/null | shuf -z -n "$SAMPLE"; done)
 
 echo "$(basename "$snap"): restored $checked files, $bad differ from the original, $skipped changed since (skipped)"
 [ "$bad" -eq 0 ] && [ "$checked" -gt 0 ] || exit 1  # not the last line any more: set -e ignores a failed && list

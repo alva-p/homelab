@@ -8,7 +8,7 @@ REG=127.0.0.1:5055
 cleanup() {
   (cd "$W/stack" && docker compose down >/dev/null 2>&1) || true
   docker rm -f idtest-registry >/dev/null 2>&1 || true
-  docker image rm -f "$REG/idtest:main" "$REG/idtest:main-prev" >/dev/null 2>&1 || true
+  docker image rm -f "$REG/idtest:main" "$REG/idtest:main-prev" idtest-patched:local idtest-patched:local-prev >/dev/null 2>&1 || true
   rm -rf "$W"
 }
 trap cleanup EXIT
@@ -38,3 +38,12 @@ check "unhealthy v2 rolled back to v1" "$(version)" v1
 deploy && check "known-bad v2 is skipped, v1 keeps running" "$(version)" v1
 publish v3 true
 deploy && check "healthy v3 deploys" "$(version)" v3
+
+# a service with build: (an image patched on the host) is rebuilt and redeployed when its Dockerfile changes
+mkdir -p "$W/stack/patched"
+printf '  patched:\n    image: idtest-patched:local\n    build: ./patched\n' >> "$W/stack/compose.yaml"
+printf 'FROM busybox:1.37\nRUN echo p1 > /v\nCMD ["sleep", "3600"]\n' > "$W/stack/patched/Dockerfile"
+deploy && check "buildable service is built and started" "$(docker exec idtest-patched-1 cat /v)" p1
+sed -i 's/p1/p2/' "$W/stack/patched/Dockerfile"
+deploy && check "changed Dockerfile is rebuilt and redeployed" "$(docker exec idtest-patched-1 cat /v)" p2
+check "published service untouched by the rebuild" "$(version)" v3

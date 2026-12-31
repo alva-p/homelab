@@ -5,7 +5,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/bin" "$W/out"; ln -s "$HERE/discord-notify.sh" "$W/bin/discord-notify"
-export PATH="$W/bin:$PATH" HOMELAB_STATE="$W/state" DISCORD_WEBHOOK=http://fake DISCORD_MENTION='<@1> <@2>' OUT="$W/out"
+export BACKUP_CONF=/nonexistent PATH="$W/bin:$PATH" HOMELAB_STATE="$W/state" DISCORD_WEBHOOK=http://fake DISCORD_MENTION='<@1> <@2>' OUT="$W/out"
 # fake curl: keeps each payload as out/N.json
 printf '#!/bin/bash\nn=$(ls "$OUT" | wc -l); cat > "$OUT/$n.json"\n' > "$W/bin/curl"
 fake() { printf '#!/bin/bash\n%s\n' "$2" > "$W/bin/$1"; chmod +x "$W/bin/$1"; }

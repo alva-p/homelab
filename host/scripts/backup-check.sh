@@ -8,7 +8,10 @@ series=(
   "/data/backups/20[0-9][0-9]-W[0-9][0-9]/pg/ecotoken.sql.gz 194"  # weekly-backup's pg_dump
   "/data/backups/app/app-*.sqlite3 26"                             # example: an app's nightly dump
 )
-[ -z "${BACKUP_SERIES:-}" ] || mapfile -t series <<<"$BACKUP_SERIES"  # tests
+conf=${BACKUP_CONF:-/etc/homelab/backup.conf}  # the box's own series, as BACKUP_SERIES (see host/backup.conf.example)
+# shellcheck source=/dev/null
+[ ! -f "$conf" ] || . "$conf"
+[ -z "${BACKUP_SERIES:-}" ] || mapfile -t series <<<"$BACKUP_SERIES"
 problems=""
 mountpoint -q /data || problems+="❌ **/data no está montado**: los backups no tienen dónde escribir."$'\n'
 for s in "${series[@]}"; do
