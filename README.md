@@ -33,7 +33,7 @@ The diagram is generated from [`docs/diagram/homelab.toml`](docs/diagram/homelab
 | [`ci`](.github/workflows/ci.yml) | GitHub Actions | every push / PR | runs the alert tests ([`test-alerts.sh`](host/scripts/test-alerts.sh)), the deploy/rollback end-to-end test ([`test-image-deploy.sh`](host/scripts/test-image-deploy.sh)) and calls [alva-p/pipelines](https://github.com/alva-p/pipelines): shellcheck, every compose file parsed with its `.env.example`, gitleaks over the history, CodeQL on the workflows |
 | [`trivy`](.github/workflows/trivy.yml) | GitHub Actions | daily + when a stack changes | scans every image declared in `services/`, writes the report to the run summary, notifies Discord when something fixable shows up |
 | [Dependabot](.github/dependabot.yml) | GitHub | weekly | PRs for new image tags and action versions; each PR goes through `ci` and `trivy`. Patch bumps merge themselves once `ci` passes ([dependabot-auto-merge](https://github.com/alva-p/pipelines/blob/main/.github/workflows/dependabot-auto-merge.yml)); minor and major wait for a human |
-| [`image-deploy@`](host/scripts/image-deploy.sh) | host, systemd timer | every 5 min | pulls `:main` of each app from GHCR (built and Trivy-scanned by its own CI); recreates, waits for healthchecks, **rolls back** to the previous image and alerts Discord if they fail. End-to-end test: [`test-image-deploy.sh`](host/scripts/test-image-deploy.sh) |
+| [`image-deploy@`](host/scripts/image-deploy.sh) | host, systemd timer | every 5 min | pulls `:main` of each app from GHCR (built and Trivy-scanned by its own CI) and rebuilds services with a `build:` section (images patched on the host); recreates, waits for healthchecks, **rolls back** to the previous image and alerts Discord if they fail. End-to-end test: [`test-image-deploy.sh`](host/scripts/test-image-deploy.sh) |
 | [`image-scan`](host/scripts/image-scan.sh) | host, systemd timer | daily 05:30 | Trivy over every image a running container uses, including ones built on the host. Discord gets only what got worse since yesterday, plus the full table on Mondays, so the daily message is never the same wall |
 | [`weekly-backup`](host/scripts/weekly-backup.sh) | host, systemd timer | Sundays 03:00 | rsync snapshots with hardlinks (9 weeks), `pg_dump` for Postgres |
 | [`restore-test`](host/scripts/restore-test.sh) | host, systemd timer | Mondays 08:00 | checks the newest snapshot finished and is under 8 days old, restores a random sample of files and compares them with the originals, then loads the Postgres dump into a throwaway container ([`pg-restore-test`](host/scripts/pg-restore-test.sh)) and prints how long it took. A backup nobody restored is a hope, not a backup |
@@ -85,9 +85,16 @@ Why deploys are pull-based: a self-hosted runner on a public repo would run code
 git pull && sudo host/install.sh yt-jam deals-watch findings-crm   # stacks that get image-deploy@
 ```
 
-Idempotent: run it after every merge. It copies scripts and units, enables the timers, and never touches
-`/etc/homelab/alerts.env` or a `daemon.json` that differs from the repo (it prints the diff instead).
+Idempotent: run it after every merge. It copies scripts and units and enables the timers. It never touches
+`/etc/homelab/` (secrets and the box's own lists) or a `daemon.json` that differs from the repo, and it never
+overwrites a file edited on the box: anything whose content no commit of this repo ever had is skipped and
+reported (exit 2), so a fix made live gets moved into the repo instead of lost. `FORCE=1` overrides.
 Tested into a scratch root in CI ([`test-install.sh`](host/test-install.sh)).
+
+What gets backed up is per box: [`/etc/homelab/backup.conf`](host/backup.conf.example) lists the directories,
+the Docker volumes to skip and the series `backup-check` watches. Each snapshot records where every folder came
+from (`.sources`), so `restore-test` compares each file with its real origin. The whole chain is tested in CI
+([`test-backup.sh`](host/scripts/test-backup.sh)).
 
 ## Layout
 
@@ -101,6 +108,7 @@ host/scripts/                   image-deploy, image-scan, weekly-backup, restore
 host/systemd/                   their timers
 host/config/                    the PAM and smartd lines that call the alert scripts
 host/alerts.env.example         Discord webhook and mentions for every alert
+host/backup.conf.example        what this box backs up, and what backup-check watches
 services/wazuh/integration/     Wazuh -> Discord integration
 docs/alerts/                    what every alert looks like on Discord (render.py)
 .github/                        ci, trivy, dependabot
@@ -110,6 +118,7 @@ docs/diagram/                   homelab.toml + render.py -> docs/homelab.svg
 ## What differs from the live box
 
 - IPs, domains, tunnel ID and secrets are placeholders.
+- The backup list (`/etc/homelab/backup.conf`) names personal apps, so only its [example](host/backup.conf.example) is here.
 - Stacks installed through CasaOS (Netdata, Portainer) are shown without CasaOS metadata, with ports tightened to what is actually used.
 - Backups stay on the box by choice (no off-site copy). They cover deletions and bad updates; `/data/uploads` shares the data disk with its snapshots, so a dead disk takes both.
 - ECOToken is updated by its own timer on the live box, outside this repo.

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Pull-based deploy for a stack that runs published images (ghcr.io/<owner>/<app>:main).
+# Pull/build deploy for a stack with named images: published ones (ghcr.io/<owner>/<app>:main) are pulled,
+# services with a build: section (e.g. an upstream image patched locally) are rebuilt on a fresh base.
 # Pulls, then compares each service's image with the one its container is running. If it changed,
 # recreates the service and waits for its healthcheck. If that fails, puts the previous image back
 # under the same tag, recreates, remembers the bad image so the next run doesn't retry it, and
@@ -23,7 +24,8 @@ for s in "${services[@]}"; do
   # tag what runs now BEFORE pulling: an untagged image can be deleted even while a container uses it
   [ -z "${old[$s]}" ] || docker tag "${old[$s]}" "${ref[$s]}-prev"
 done
-docker compose pull --quiet
+docker compose pull --quiet --ignore-buildable
+docker compose build --pull --quiet
 
 changed=()
 for s in "${services[@]}"; do

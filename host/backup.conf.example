@@ -1,0 +1,17 @@
+# /etc/homelab/backup.conf: what this box backs up. Sourced by weekly-backup and backup-check,
+# so the repo stays generic and the box keeps its own list. Not committed: copy and edit.
+
+# weekly-backup: "<source dir> <snapshot subdir> [rsync excludes...]", one per line
+SOURCES=(
+  "/data/uploads uploads"
+  "/home/admin home --exclude=node_modules --exclude=.cache --exclude=.local/share/Trash"
+  "/etc etc"
+  "/opt opt"
+  "/data/app-data app-data"
+)
+# Docker volumes not copied (| between patterns): live databases go through pg_dump, the rest can be rebuilt
+SKIP_VOLUMES='myapp_postgres_data|*wazuh-indexer*|*prometheus*'
+
+# backup-check: "<glob> <max age in hours>", one per line
+BACKUP_SERIES="/data/backups/20[0-9][0-9]-W[0-9][0-9]/pg/ecotoken.sql.gz 194
+/data/backups/app/app-*.sqlite3 26"

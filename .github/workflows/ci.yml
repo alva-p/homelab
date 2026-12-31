@@ -17,8 +17,12 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # test-install tells old repo copies from local edits by the history
       - name: Alert scripts, with fake docker/ss/curl/journalctl
         run: bash host/scripts/test-alerts.sh
+      - name: weekly-backup -> restore-test with a backup.conf
+        run: bash host/scripts/test-backup.sh
       - name: install.sh into a scratch root
         run: bash host/test-install.sh
 
