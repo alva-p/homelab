@@ -16,7 +16,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Alert scripts, with fake docker/ss/curl/journalctl
         run: bash host/scripts/test-alerts.sh
 
@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: image-deploy against a throwaway registry (deploy, rollback, known-bad skipped)
         run: bash host/scripts/test-image-deploy.sh
 
