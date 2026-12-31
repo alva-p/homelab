@@ -19,6 +19,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Alert scripts, with fake docker/ss/curl/journalctl
         run: bash host/scripts/test-alerts.sh
+      - name: install.sh into a scratch root
+        run: bash host/test-install.sh
 
   deploy-e2e:
     runs-on: ubuntu-latest
@@ -28,6 +30,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: image-deploy against a throwaway registry (deploy, rollback, known-bad skipped)
         run: bash host/scripts/test-image-deploy.sh
+      - name: pg-restore-test against a real dump and a broken one
+        run: bash host/scripts/test-pg-restore.sh
 
   security:
     uses: alva-p/pipelines/.github/workflows/security.yml@v1

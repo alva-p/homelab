@@ -36,7 +36,7 @@ The diagram is generated from [`docs/diagram/homelab.toml`](docs/diagram/homelab
 | [`image-deploy@`](host/scripts/image-deploy.sh) | host, systemd timer | every 5 min | pulls `:main` of each app from GHCR (built and Trivy-scanned by its own CI); recreates, waits for healthchecks, **rolls back** to the previous image and alerts Discord if they fail. End-to-end test: [`test-image-deploy.sh`](host/scripts/test-image-deploy.sh) |
 | [`image-scan`](host/scripts/image-scan.sh) | host, systemd timer | daily 05:30 | Trivy over every image a running container uses, including ones built on the host. Discord gets only what got worse since yesterday, plus the full table on Mondays, so the daily message is never the same wall |
 | [`weekly-backup`](host/scripts/weekly-backup.sh) | host, systemd timer | Sundays 03:00 | rsync snapshots with hardlinks (9 weeks), `pg_dump` for Postgres |
-| [`restore-test`](host/scripts/restore-test.sh) | host, systemd timer | Mondays 08:00 | checks the newest snapshot finished and is under 8 days old, restores a random sample of files and compares them with the originals. A backup nobody restored is a hope, not a backup |
+| [`restore-test`](host/scripts/restore-test.sh) | host, systemd timer | Mondays 08:00 | checks the newest snapshot finished and is under 8 days old, restores a random sample of files and compares them with the originals, then loads the Postgres dump into a throwaway container ([`pg-restore-test`](host/scripts/pg-restore-test.sh)) and prints how long it took. A backup nobody restored is a hope, not a backup |
 | [`notify-failure@`](host/scripts/notify-failure.sh) | host, `OnFailure=` | when any of these units fails | posts the unit and the log of its failed run to Discord (red embed), at most once an hour per unit. A failed backup or deploy is never silent |
 
 ### What else reaches Discord
@@ -79,11 +79,22 @@ The webhook goes in `/etc/homelab/alerts.env` ([example](host/alerts.env.example
 
 Why deploys are pull-based: a self-hosted runner on a public repo would run code from anyone's pull request on the home server, and push-based deploys need SSH keys or a VPN key in CI. Polling needs neither.
 
+## Install on the host
+
+```bash
+git pull && sudo host/install.sh yt-jam deals-watch findings-crm   # stacks that get image-deploy@
+```
+
+Idempotent: run it after every merge. It copies scripts and units, enables the timers, and never touches
+`/etc/homelab/alerts.env` or a `daemon.json` that differs from the repo (it prints the diff instead).
+Tested into a scratch root in CI ([`test-install.sh`](host/test-install.sh)).
+
 ## Layout
 
 ```
 services/<stack>/compose.yaml   one directory per stack, plus .env.example
 services/edge/cloudflared/      tunnel ingress (example)
+host/install.sh                 puts scripts, units and daemon.json on the host (idempotent)
 host/docker/daemon.json         log limits
 host/scripts/                   image-deploy, image-scan, weekly-backup, restore-test, notify-failure,
                                 discord-notify and the Discord checks, with their tests
@@ -111,5 +122,5 @@ docs/diagram/                   homelab.toml + render.py -> docs/homelab.svg
 - [x] Netdata alerts to the same Discord channel
 - [x] Security and anomaly checks to Discord (SSH logins, new ports, containers, backups, SMART, Wazuh)
 - [ ] Second local disk for backups (today they share the data disk)
-- [ ] Weekly restore test of the Postgres dump into a throwaway container
+- [x] Weekly restore test of the Postgres dump into a throwaway container
 - [ ] Drift check: alert when a running container no longer matches its compose file
